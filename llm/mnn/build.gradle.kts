@@ -20,7 +20,13 @@ android {
 
         ndk {
             // 支持的 ABI（与主 app 保持一致）
-            abiFilters.addAll(listOf("arm64-v8a"))
+            // ABIs driven by the `operit.abis` Gradle property (CI matrix); defaults to arm64-v8a.
+            abiFilters.addAll(
+                ((findProperty("operit.abis") as String?)?.split(',')
+                    ?.map { it.trim() }?.filter { it.isNotEmpty() })
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: listOf("arm64-v8a")
+            )
         }
 
         externalNativeBuild {

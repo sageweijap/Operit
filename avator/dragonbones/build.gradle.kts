@@ -14,7 +14,13 @@ android {
         minSdk = 26
 
         ndk {
-            abiFilters.addAll(listOf("arm64-v8a"))
+            // ABIs driven by the `operit.abis` Gradle property (CI matrix); defaults to arm64-v8a.
+            abiFilters.addAll(
+                ((findProperty("operit.abis") as String?)?.split(',')
+                    ?.map { it.trim() }?.filter { it.isNotEmpty() })
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: listOf("arm64-v8a")
+            )
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

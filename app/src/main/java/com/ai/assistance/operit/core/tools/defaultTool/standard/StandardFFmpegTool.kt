@@ -67,7 +67,7 @@ class StandardFFmpegToolExecutor(private val context: Context) : ToolExecutor {
                         error = "FFmpeg execution failed, return code: ${returnCode.value}\nOutput:\n$output"
                 )
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             ToolResult(
                     toolName = tool.name,
                     success = false,
@@ -122,7 +122,7 @@ class StandardFFmpegInfoToolExecutor : ToolExecutor {
                                     duration = duration
                             )
             )
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             ToolResult(
                     toolName = tool.name,
                     success = false,
@@ -338,7 +338,7 @@ class StandardFFmpegConvertToolExecutor(private val context: Context) : ToolExec
                         error = "Video conversion failed, return code: ${returnCode.value}\nCommand: $command\nOutput:\n$output"
                 )
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             ToolResult(
                     toolName = tool.name,
                     success = false,

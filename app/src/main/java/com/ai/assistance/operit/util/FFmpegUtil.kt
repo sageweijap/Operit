@@ -37,7 +37,7 @@ object FFmpegUtil {
                 )
                 return false
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             AppLogger.e(TAG, "Error executing FFmpeg command", e)
             return false
         }
@@ -50,7 +50,7 @@ object FFmpegUtil {
         return try {
             val mediaInfoSession = FFprobeKit.getMediaInformation(filePath)
             mediaInfoSession.mediaInformation
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             AppLogger.e(TAG, "Error getting media info: ${e.message}")
             null
         }

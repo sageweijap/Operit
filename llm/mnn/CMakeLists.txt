@@ -181,7 +181,7 @@ target_include_directories(MNNWrapper PRIVATE
 # 添加编译选项以解决 TLS 问题
 # 對於 armeabi-v7a (armv7a)，使用 -femulated-tls 覆蓋 -fno-emulated-tls
 # 因為 httplib 使用 thread_local，在 armv7a API 26 上需要模擬 TLS 來解決 __tls_get_addr 鏈接錯誤
-if(CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a")
+if(ANDROID_ABI STREQUAL "armeabi-v7a")
     target_compile_options(MNNWrapper PRIVATE -femulated-tls)
     target_compile_options(MNN PRIVATE -femulated-tls)
     if(TARGET llm)

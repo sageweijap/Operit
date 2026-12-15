@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
 }
-
 android {
     namespace = "com.ai.assistance.llama"
     compileSdk = 36
@@ -32,12 +31,14 @@ android {
                 val abis = (findProperty("operit.abis") as String?)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: listOf("arm64-v8a")
                 val extraFlags = if ("armeabi-v7a" in abis) listOf("-mfloat-abi=softfp", "-mfpu=neon-vfpv4") else emptyList()
                 cppFlags += baseFlags + extraFlags + listOf("-femulated-tls")
+                // Disable GGML_LLAMAFILE for armeabi-v7a to avoid FP16 NEON intrinsics (vld1q_f16) which require __ARM_FEATURE_FP16_VECTOR_ARITHMETIC
+                val llamafileFlag = if ("armeabi-v7a" in abis) listOf("-DGGML_LLAMAFILE=OFF") else listOf("-DGGML_LLAMAFILE=ON")
                 arguments += listOf(
                     "-DANDROID_STL=c++_static",
                     "-DANDROID_PLATFORM=android-26",
                     "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
                     "-DLLAMA_BUILD_COMMON=ON"
-                )
+                ) + llamafileFlag
             }
         }
     }
@@ -54,7 +55,6 @@ android {
             version = "3.22.1"
         }
     }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

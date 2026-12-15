@@ -44,7 +44,6 @@ jobs:
     env:
       OPERIT_ABIS: armeabi-v7a
       RUST_TARGET_TRIPLE: armv7-linux-androideabi
-      # ARM32 specific: limit memory, use lld linker
       GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3g -XX:+HeapDumpOnOutOfMemoryError"
       ANDROID_CFLAGS_ARM32: "-mfpu=neon-vfpv4 -mfloat-abi=hard -femulated-tls"
       ANDROID_LDFLAGS_ARM32: "-Wl,--no-keep-memory -Wl,--fix-cortex-a8 -fuse-ld=lld"
@@ -175,7 +174,6 @@ jobs:
         env:
           DISPATCH_GRADLE_TASK: ${{ inputs.gradle_task }}
           EVENT_NAME: ${{ github.event_name }}
-          # ARM32: limit ninja/CMake parallelism to avoid OOM
           CMAKE_BUILD_PARALLEL_LEVEL: "2"
           NINJAJOBS: "2"
         shell: bash
@@ -187,7 +185,6 @@ jobs:
             *) echo "Unsupported workflow event: $EVENT_NAME" >&2; exit 2 ;;
           esac
           chmod +x ./gradlew
-          # Verbose output to capture actual MNN build error
           ./gradlew "$gradle_task" -Poperit.abis=armeabi-v7a --stacktrace --info --no-daemon
 
       - name: Upload Android reports

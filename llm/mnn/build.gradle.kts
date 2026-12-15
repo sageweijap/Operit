@@ -1,20 +1,16 @@
 import java.net.URL
 import java.io.FileOutputStream
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
 }
-
 android {
     namespace = "com.ai.assistance.mnn"
     compileSdk = 36
-
     defaultConfig {
         minSdk = 26
         targetSdk = 34
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
 
@@ -28,10 +24,15 @@ android {
                     ?: listOf("arm64-v8a")
             )
         }
-
         externalNativeBuild {
             cmake {
                 cppFlags += listOf("-std=c++17", "-fno-emulated-tls")
+                // 為 armeabi-v7a 添加 -femulated-tls 覆蓋 -fno-emulated-tls，解決 TLS 鏈接錯誤
+                // (httplib 使用 thread_local，armv7a API 26 需要模擬 TLS)
+                if (project.gradle.startParameter.commandLineArgs.any { it.contains("armeabi-v7a") }
+                    || (findProperty("operit.abis") as String?).toString().contains("armeabi-v7a")) {
+                    cppFlags += listOf("-femulated-tls")
+                }
                 arguments += listOf(
                     "-DANDROID_STL=c++_static",
                     "-DANDROID_PLATFORM=android-26",
@@ -58,14 +59,11 @@ android {
             }
         }
     }
-
-
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs("src/main/jniLibs")
         }
     }
-
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -75,14 +73,12 @@ android {
             )
         }
     }
-
     externalNativeBuild {
         cmake {
             path = file("CMakeLists.txt")
             version = "3.22.1"
         }
     }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -94,19 +90,16 @@ android {
         }
     }
 }
-
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17
     }
 }
-
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
-    
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
-

@@ -28,7 +28,10 @@ android {
 
         externalNativeBuild {
             cmake {
-                cppFlags += listOf("-std=c++17", "-fno-emulated-tls")
+                val baseFlags = listOf("-std=c++17", "-fno-emulated-tls")
+                val abis = (findProperty("operit.abis") as String?)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: listOf("arm64-v8a")
+                val extraFlags = if ("armeabi-v7a" in abis) listOf("-mfloat-abi=softfp", "-mfpu=neon-vfpv4") else emptyList()
+                cppFlags += baseFlags + extraFlags + listOf("-femulated-tls")
                 arguments += listOf(
                     "-DANDROID_STL=c++_static",
                     "-DANDROID_PLATFORM=android-26",

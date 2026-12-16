@@ -15,7 +15,7 @@ android {
         consumerProguardFiles("consumer-rules.pro")
         ndk {
             abiFilters.addAll(
-                ((findProperty("operit.abis") as String?)?.split(",")
+                ((findProperty("operit.abis") as String?)?.split(","))
                     ?.map { it.trim() }?.filter { it.isNotEmpty() })
                     ?.takeIf { it.isNotEmpty() }
                     ?: listOf("arm64-v8a")

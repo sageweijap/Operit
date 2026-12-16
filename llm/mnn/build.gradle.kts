@@ -13,12 +13,9 @@ android {
         targetSdk = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
-
         ndk {
-            // 支持的 ABI（与主 app 保持一致）
-            // ABIs driven by the `operit.abis` Gradle property (CI matrix); defaults to arm64-v8a.
             abiFilters.addAll(
-                ((findProperty("operit.abis") as String?)?.split(',')
+                ((findProperty("operit.abis") as String?)?.split(",")
                     ?.map { it.trim() }?.filter { it.isNotEmpty() })
                     ?.takeIf { it.isNotEmpty() }
                     ?: listOf("arm64-v8a")
@@ -27,10 +24,8 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags += listOf("-std=c++17", "-fno-emulated-tls")
-                // 為 armeabi-v7a 添加 -femulated-tls 覆蓋 -fno-emulated-tls，解決 TLS 鏈接錯誤
-                // (httplib 使用 thread_local，armv7a API 26 需要模擬 TLS)
-                if (project.gradle.startParameter.commandLineArgs.any { it.contains("armeabi-v7a") }
-                    || (findProperty("operit.abis") as String?).toString().contains("armeabi-v7a")) {
+                val operitAbis = (findProperty("operit.abis") as String?) ?: ""
+                if (operitAbis.contains("armeabi-v7a")) {
                     cppFlags += listOf("-femulated-tls")
                 }
                 arguments += listOf(
@@ -49,8 +44,7 @@ android {
                     "-DMNN_OPENCL=OFF",
                     "-DMNN_OPENGL=OFF",
                     "-DMNN_VULKAN=OFF",
-                    "-DMNN_ARM82=ON",
-                    // 启用 LLM 支持
+                    "-DMNN_ARM82=OFF",
                     "-DMNN_BUILD_LLM=ON",
                     "-DMNN_SUPPORT_TRANSFORMER_FUSE=ON",
                     "-DMNN_LOW_MEMORY=ON",
@@ -83,7 +77,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs("src/main/jniLibs")
@@ -98,7 +91,6 @@ kotlin {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
-
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

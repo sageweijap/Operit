@@ -185,7 +185,21 @@ jobs:
             *) echo "Unsupported workflow event: $EVENT_NAME" >&2; exit 2 ;;
           esac
           chmod +x ./gradlew
-          ./gradlew "$gradle_task" -Poperit.abis=armeabi-v7a --stacktrace --info --no-daemon
+          ./gradlew "$gradle_task" -Poperit.abis=armeabi-v7a --stacktrace --info --no-daemon 2>&1 | tee gradle-build.log
+          GRADLE_EXIT_CODE=${PIPESTATUS[0]}
+          if [ $GRADLE_EXIT_CODE -ne 0 ]; then
+            echo "Gradle build failed with exit code $GRADLE_EXIT_CODE"
+            tail -200 gradle-build.log
+            exit $GRADLE_EXIT_CODE
+          fi
+
+      - name: Upload Gradle build log on failure
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: gradle-build-log-arm32-${{ github.run_number }}
+          path: gradle-build.log
+          retention-days: 14
 
       - name: Upload Android reports
         if: always()

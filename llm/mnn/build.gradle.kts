@@ -10,10 +10,12 @@ android {
     compileSdk = 36
     defaultConfig {
         minSdk = 26
-        testOptions.targetSdk = 34
+        testOptions.testOptions.targetSdk = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
         ndk {
+            val abiProperty = findProperty("operit.abis") as String?
+            val abiFilters = abiProperty?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
             val abiProperty = findProperty("operit.abis") as String?
             val abiFilters = abiProperty?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
             abiFilters.addAll(abiFilters?.takeIf { it.isNotEmpty() } ?: listOf("arm64-v8a"))

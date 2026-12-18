@@ -239,3 +239,4 @@ jobs:
             app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
+# Trigger push workflow

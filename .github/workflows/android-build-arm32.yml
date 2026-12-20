@@ -187,7 +187,18 @@ jobs:
         run: |
           set -euo pipefail
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-
+      - name: Deploy pinned debug keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Pin the debug signing key so every CI run produces APKs signed with the
+          # same key. Gradle/AGP reads the debug keystore from ~/.android/debug.keystore
+          # by default, so deploying it there requires zero gradle changes and avoids
+          # INSTALL_FAILED_UPDATE_INCOMPATIBLE when upgrading previously installed
+          # CI builds on device.
+          mkdir -p "$HOME/.android"
+          cp ci/keystore/debug.keystore "$HOME/.android/debug.keystore"
+          echo "Deployed pinned debug keystore to $HOME/.android/debug.keystore"
       - name: Run Gradle build (arm32)
         env:
           DISPATCH_GRADLE_TASK: ${{ inputs.gradle_task }}

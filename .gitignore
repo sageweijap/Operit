@@ -1,6 +1,8 @@
 *.iml
 *.keystore
 *.jks
+# pinned CI debug keystore is intentionally committed (see ci/keystore/README.md)
+!/ci/keystore/debug.keystore
 *.p12
 *.lineage
 .gradle

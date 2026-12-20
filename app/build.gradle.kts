@@ -418,7 +418,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 53
-        versionName = "1.12.2+2"
+        versionName = "1.12.2+2-arm32"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

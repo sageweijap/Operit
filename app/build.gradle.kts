@@ -870,3 +870,7 @@ dependencies {
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
 }
+
+ksp {
+    arg("objectbox.modelPath", "$projectDir/objectbox-models/default.json")
+}

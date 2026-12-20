@@ -450,6 +450,25 @@ android {
 
     buildTypes {
         val releaseSigningConfig = signingConfigs.findByName("release")
+        // Fork: deterministic debug signing. Pin the debug signature to the
+        // keystore committed at ci/keystore/debug.keystore when present (CI),
+        // so every build shares one signature and new CI builds install over
+        // previously installed ones. Local builds without the file fall back
+        // to AGP default debug keystore behavior.
+        val pinnedDebugKeystore = File(rootDir, "ci/keystore/debug.keystore")
+        if (pinnedDebugKeystore.exists()) {
+            signingConfigs.create("pinnedDebug") {
+                storeFile = pinnedDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+        val debugSigningConfig = if (pinnedDebugKeystore.exists()) {
+            signingConfigs.getByName("pinnedDebug")
+        } else {
+            signingConfigs.getByName("debug")
+        }
 
         release {
             isMinifyEnabled = false
@@ -464,7 +483,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = debugSigningConfig
             resValue("string", "app_name", "Operit Debug")
         }
         create("clone") {
@@ -487,7 +506,7 @@ android {
                 signingConfig = releaseSigningConfig
             }
             matchingFallbacks += listOf("release")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = debugSigningConfig
         }
     }
     applicationVariants.all {

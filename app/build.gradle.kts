@@ -418,7 +418,16 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 53
-        versionName = "1.12.2+2-arm32"
+        versionName = "1.12.2+2"
+        // Fork build marker: non-default ABI selections (e.g. the arm32 CI
+        // matrix passing -Poperit.abis=armeabi-v7a) append a suffix so the
+        // installed app stays identifiable while the versionName line above
+        // remains byte-for-byte identical to upstream (no merge conflicts on
+        // upstream version bumps). Default arm64-v8a builds keep the exact
+        // upstream versionName.
+        if ("arm64-v8a" !in operatingAbiFilters) {
+            versionNameSuffix = "-" + operatingAbiFilters.joinToString("-")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

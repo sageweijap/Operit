@@ -68,6 +68,7 @@ coroutines = "1.10.2"
 coroutines-test = "1.7.3"
 mockito = "5.2.0"
 mockito-kotlin = "5.1.0"
+ksp = "2.2.21-2.0.4"
 reorderable = "2.5.1"
 swipe = "1.2.0"
 objectbox = "5.3.0"
@@ -268,4 +269,5 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin-serialization" }
 objectbox = { id = "io.objectbox", version.ref = "objectbox" }
 kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }

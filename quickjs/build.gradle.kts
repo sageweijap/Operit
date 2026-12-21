@@ -12,11 +12,11 @@ android {
     defaultConfig {
         minSdk = 26
 
-        externalNativeBuild {
-            cmake {
-                cppFlags("-std=c++17")
-            }
-        }
+//        externalNativeBuild {
+//            cmake {
+//                cppFlags("-std=c++17")
+//            }
+//        }
 
         ndk {
             // ABIs driven by the `operit.abis` Gradle property (CI matrix); defaults to arm64-v8a.
@@ -38,11 +38,11 @@ android {
         }
     }
 
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-        }
-    }
+//    externalNativeBuild {
+//        cmake {
+//            path = file("src/main/cpp/CMakeLists.txt")
+//        }
+//    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

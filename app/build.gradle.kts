@@ -15,12 +15,11 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.parcelize)
-    id("io.objectbox")
-    id("kotlin-kapt")
 }
 
+apply(plugin = "io.objectbox")
 val localProperties = Properties()
 val localPropertiesFile = rootProject.file("local.properties")
 if (localPropertiesFile.exists()) {
@@ -408,11 +407,11 @@ android {
         }
     }
 
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-        }
-    }
+//    externalNativeBuild {
+//        cmake {
+//            path = file("src/main/cpp/CMakeLists.txt")
+//        }
+//    }
 
     defaultConfig {
         applicationId = "com.ai.assistance.operit"
@@ -420,6 +419,15 @@ android {
         targetSdk = 34
         versionCode = 53
         versionName = "1.12.2+2"
+        // Fork build marker: non-default ABI selections (e.g. the arm32 CI
+        // matrix passing -Poperit.abis=armeabi-v7a) append a suffix so the
+        // installed app stays identifiable while the versionName line above
+        // remains byte-for-byte identical to upstream (no merge conflicts on
+        // upstream version bumps). Default arm64-v8a builds keep the exact
+        // upstream versionName.
+        if ("arm64-v8a" !in operatingAbiFilters) {
+            versionNameSuffix = "-" + operatingAbiFilters.joinToString("-")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -432,16 +440,35 @@ android {
             abiFilters.addAll(operatingAbiFilters)
         }
 
-        externalNativeBuild {
-            cmake {
-                cppFlags("-std=c++17")
-            }
-        }
+//        externalNativeBuild {
+//            cmake {
+//                cppFlags("-std=c++17")
+//            }
+//        }
 
     }
 
     buildTypes {
         val releaseSigningConfig = signingConfigs.findByName("release")
+        // Fork: deterministic debug signing. Pin the debug signature to the
+        // keystore committed at ci/keystore/debug.keystore when present (CI),
+        // so every build shares one signature and new CI builds install over
+        // previously installed ones. Local builds without the file fall back
+        // to AGP default debug keystore behavior.
+        val pinnedDebugKeystore = File(rootDir, "ci/keystore/debug.keystore")
+        if (pinnedDebugKeystore.exists()) {
+            signingConfigs.create("pinnedDebug") {
+                storeFile = pinnedDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+        val debugSigningConfig = if (pinnedDebugKeystore.exists()) {
+            signingConfigs.getByName("pinnedDebug")
+        } else {
+            signingConfigs.getByName("debug")
+        }
 
         release {
             isMinifyEnabled = false
@@ -456,7 +483,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = debugSigningConfig
             resValue("string", "app_name", "Operit Debug")
         }
         create("clone") {
@@ -479,7 +506,7 @@ android {
                 signingConfig = releaseSigningConfig
             }
             matchingFallbacks += listOf("release")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = debugSigningConfig
         }
     }
     applicationVariants.all {
@@ -731,11 +758,11 @@ dependencies {
     // Room 数据库
     implementation(libs.room.runtime)
     implementation(libs.room.ktx) // Kotlin扩展和协程支持
-    kapt(libs.room.compiler) // 使用kapt代替ksp
+    ksp(libs.room.compiler)
 
     // ObjectBox
     implementation(libs.objectbox.kotlin)
-    kapt(libs.objectbox.processor)
+    ksp(libs.objectbox.processor)
     implementation(libs.commons.compress.v2)
     implementation(libs.junrar)
 
@@ -870,4 +897,8 @@ dependencies {
     // Glance for Widgets (Compose for Widgets)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+}
+
+ksp {
+    arg("objectbox.modelPath", "$projectDir/objectbox-models/default.json")
 }

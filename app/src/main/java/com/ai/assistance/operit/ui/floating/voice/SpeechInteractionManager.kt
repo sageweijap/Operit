@@ -32,7 +32,10 @@ class SpeechInteractionManager(
     private val context: Context,
     private val coroutineScope: CoroutineScope,
     private val onSpeechResult: (String, Boolean) -> Unit, // (text, isFinal)
-    private val onStateChange: (String) -> Unit // 更新状态提示文本
+    private val onStateChange: (String) -> Unit, // 更新状态提示文本
+    // fix(stop): 空白 final 兜底钩子——finalizeSpeechInput 判定"没听到内容"时回调，
+    // 供调用方（如听写控制器）复位自身悬挂状态；默认 null，悬浮语音构造点零改动
+    private val onBlankFinal: (() -> Unit)? = null
 ) {
     // ===== 状态 =====
     var isRecording by mutableStateOf(false)
@@ -158,6 +161,9 @@ class SpeechInteractionManager(
                 var ok = false
                 var attempt = 0
                 while (!ok && attempt < 12) {
+                    // fix(stop): 启动重试期间若用户已按 stop（isRecording 已被置 false），
+                    // 立即放弃重试，防止引擎在 stop 之后被拉起继续收音
+                    if (!isRecording) return@launch
                     if (attempt > 0) {
                         delay(160)
                     }
@@ -293,6 +299,8 @@ class SpeechInteractionManager(
             onSpeechResult(text, true)
             onStateChange(context.getString(R.string.floating_thinking_2))
         } else {
+            // fix(stop): 空白 final 原先只改状态不回调 onSpeechResult，调用方 isActive 悬挂
+            onBlankFinal?.invoke()
             onStateChange(context.getString(R.string.floating_didnt_hear_clearly))
         }
 

@@ -57,7 +57,16 @@ class DictationController(
                             statusText = ""
                         }
                     },
-                    onStateChange = { msg -> statusText = msg }
+                    onStateChange = { msg -> statusText = msg },
+                    // fix(stop): 空白 final 时 SIM 不回调 onSpeechResult，原实现 isActive
+                    // 悬挂在 Stop 图标只能等 6 秒看门狗。此处即时复位；
+                    // 不动 statusText，保留 SIM 的 didnt-hear-clearly 提示
+                    onBlankFinal = {
+                        if (isActive) {
+                            isActive = false
+                            previewText = ""
+                        }
+                    }
             )
 
     /** 引擎结果桥接 Job */

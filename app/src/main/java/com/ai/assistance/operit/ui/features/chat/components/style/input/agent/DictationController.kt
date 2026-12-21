@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ai.assistance.operit.ui.floating.voice.SpeechInteractionManager
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
@@ -50,6 +51,10 @@ class DictationController(
                     onSpeechResult = { text, isFinal ->
                         if (isFinal && isActive) {
                             onFinalText(text)
+                            // fix: final 落定后复位听写状态，UI 图标回到 Mic
+                            isActive = false
+                            previewText = ""
+                            statusText = ""
                         }
                     },
                     onStateChange = { msg -> statusText = msg }
@@ -57,6 +62,9 @@ class DictationController(
 
     /** 引擎结果桥接 Job */
     private var bridgeJob: kotlinx.coroutines.Job? = null
+
+    /** stop 后空白结果兜底看门狗 Job */
+    private var blankResultWatchdog: kotlinx.coroutines.Job? = null
 
     /** RECORD_AUDIO 是否已授权 */
     fun hasMicPermission(): Boolean =
@@ -71,6 +79,7 @@ class DictationController(
     /** 启动听写。结果流桥接由 UI 层通过 [attachBridge] 建立。 */
     fun start() {
         if (isActive) return
+        blankResultWatchdog?.cancel()
         startFailed = false
         previewText = ""
         statusText = ""
@@ -93,6 +102,17 @@ class DictationController(
     fun stop() {
         if (!isActive) return
         manager.stopListening(isCancel = false)
+        // fix: 空白结果兜底看门狗——SIM 3 秒 fallback 在无文本时不回调 onSpeechResult，
+        // 若无此兜底 isActive 将永不复位，UI 卡死在不可再按的 Stop 图标
+        blankResultWatchdog?.cancel()
+        blankResultWatchdog = coroutineScope.launch {
+            delay(6000)
+            if (isActive) {
+                isActive = false
+                previewText = ""
+                statusText = ""
+            }
+        }
     }
 
     /**
@@ -108,6 +128,7 @@ class DictationController(
     /** 取消听写，丢弃已识别内容。 */
     fun cancel() {
         if (!isActive) return
+        blankResultWatchdog?.cancel()
         isActive = false
         previewText = ""
         statusText = ""
@@ -116,6 +137,7 @@ class DictationController(
 
     /** 离开界面时清理（取消识别、断开桥接）。不调用 cleanup() 以免误停共享 TTS。 */
     fun detachBridge() {
+        blankResultWatchdog?.cancel()
         bridgeJob?.cancel()
         bridgeJob = null
         if (isActive) {

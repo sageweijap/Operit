@@ -71,6 +71,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -254,6 +255,8 @@ fun AgentChatInputSection(
     val dictationView = LocalView.current
 
     // ===== 主屏听写控制器（Sherpa 本地引擎，结果回填输入框，不直接发送） =====
+    val latestUserMessage by rememberUpdatedState(userMessage)
+    val latestOnUserMessageChange by rememberUpdatedState(onUserMessageChange)
     val dictationController = remember {
         DictationController(
                 context = context,
@@ -262,11 +265,11 @@ fun AgentChatInputSection(
                 onFinalText = { finalText ->
                     val trimmed = finalText.trim()
                     if (trimmed.isNotEmpty()) {
-                        val current = userMessage.text
+                        val current = latestUserMessage.text
                         val newText =
                                 if (current.isEmpty()) trimmed
                                 else "$current $trimmed"
-                        onUserMessageChange(
+                        latestOnUserMessageChange(
                                 TextFieldValue(newText, TextRange(newText.length))
                         )
                     }

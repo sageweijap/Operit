@@ -1,9 +1,13 @@
 package com.ai.assistance.operit.ui.features.chat.components.style.input.agent
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +33,7 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DataObject
@@ -59,6 +64,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -93,8 +99,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -243,6 +251,44 @@ fun AgentChatInputSection(
     var pendingCharacterCardMemorySelection by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val dictationView = LocalView.current
+
+    // ===== 主屏听写控制器（Sherpa 本地引擎，结果回填输入框，不直接发送） =====
+    val dictationController = remember {
+        DictationController(
+                context = context,
+                coroutineScope = scope,
+                viewProvider = { dictationView },
+                onFinalText = { finalText ->
+                    val trimmed = finalText.trim()
+                    if (trimmed.isNotEmpty()) {
+                        val current = userMessage.text
+                        val newText =
+                                if (current.isEmpty()) trimmed
+                                else "$current $trimmed"
+                        onUserMessageChange(
+                                TextFieldValue(newText, TextRange(newText.length))
+                        )
+                    }
+                },
+        )
+    }
+    DisposableEffect(Unit) {
+        dictationController.attachBridge()
+        onDispose { dictationController.detachBridge() }
+    }
+    val dictationPermissionLauncher =
+            rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestPermission(),
+            ) { isGranted ->
+                if (isGranted) {
+                    dictationController.start()
+                } else {
+                    actualViewModel.showToast(
+                            context.getString(R.string.microphone_permission_denied_toast)
+                    )
+                }
+            }
     val characterCardManager = remember(context) { CharacterCardManager.getInstance(context) }
     val activePromptManager = remember(context) { ActivePromptManager.getInstance(context) }
     val functionalConfigManager = remember(context) { FunctionalConfigManager(context) }
@@ -1050,12 +1096,13 @@ fun AgentChatInputSection(
                                                         }
                                                     }
                                                     else -> {
-                                                        actualViewModel.onFloatingButtonClick(
-                                                            FloatingMode.FULLSCREEN,
-                                                            voicePermissionLauncher,
-                                                            colorScheme,
-                                                            typography,
-                                                        )
+                                                        if (dictationController.isActive) {
+                                                            dictationController.stop()
+                                                        } else if (dictationController.hasMicPermission()) {
+                                                            dictationController.start()
+                                                        } else {
+                                                            dictationController.launchPermission(dictationPermissionLauncher)
+                                                        }
                                                     }
                                                 }
                                             },
@@ -1068,6 +1115,7 @@ fun AgentChatInputSection(
                                             showCancelAction -> Icons.Default.Close
                                             showQueueAction -> Icons.Default.Add
                                             canSendMessage -> Icons.AutoMirrored.Filled.Send
+                                            dictationController.isActive -> Icons.Default.Stop
                                             else -> Icons.Default.Mic
                                         },
                                     contentDescription =
@@ -1085,6 +1133,22 @@ fun AgentChatInputSection(
                     }
 
                     tokenLimitWarning()
+                    if (dictationController.isActive) {
+                        Text(
+                                text =
+                                        if (dictationController.previewText.isNotEmpty()) {
+                                            dictationController.previewText
+                                        } else {
+                                            dictationController.statusText
+                                        },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier =
+                                        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
             } else {
@@ -1350,12 +1414,13 @@ fun AgentChatInputSection(
                                                             }
                                                         }
                                                         else -> {
-                                                            actualViewModel.onFloatingButtonClick(
-                                                                FloatingMode.FULLSCREEN,
-                                                                voicePermissionLauncher,
-                                                                colorScheme,
-                                                                typography,
-                                                            )
+                                                            if (dictationController.isActive) {
+                                                                dictationController.stop()
+                                                            } else if (dictationController.hasMicPermission()) {
+                                                                dictationController.start()
+                                                            } else {
+                                                                dictationController.launchPermission(dictationPermissionLauncher)
+                                                            }
                                                         }
                                                     }
                                                 },
@@ -1368,6 +1433,7 @@ fun AgentChatInputSection(
                                                 showCancelAction -> Icons.Default.Close
                                                 showQueueAction -> Icons.Default.Add
                                                 canSendMessage -> Icons.AutoMirrored.Filled.Send
+                                                dictationController.isActive -> Icons.Default.Stop
                                                 else -> Icons.Default.Mic
                                             },
                                         contentDescription =
@@ -1385,10 +1451,25 @@ fun AgentChatInputSection(
                         }
 
                         tokenLimitWarning()
+                        if (dictationController.isActive) {
+                            Text(
+                                    text =
+                                            if (dictationController.previewText.isNotEmpty()) {
+                                                dictationController.previewText
+                                            } else {
+                                                dictationController.statusText
+                                            },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier =
+                                            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
-
             AgentModelSelectorPopup(
                 visible = showModelSelectorPopup.value,
                 popupContainerColor = popupContainerColor,

@@ -1036,6 +1036,46 @@ fun AgentChatInputSection(
 
                         Spacer(modifier = Modifier.width(6.dp))
 
+// Patch 3: dedicated dictation toggle (always visible)
+                        val micActive = dictationController.isActive
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(36.dp)
+                                    .background(
+                                        if (micActive) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                        },
+                                        CircleShape,
+                                    )
+                                    .clickable {
+                                        if (micActive) {
+                                            dictationController.stop()
+                                        } else if (dictationController.hasMicPermission()) {
+                                            dictationController.start()
+                                        } else {
+                                            dictationController.launchPermission(dictationPermissionLauncher)
+                                        }
+                                    },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (micActive) Icons.Default.Stop else Icons.Default.Mic,
+                                contentDescription = context.getString(R.string.voice_input),
+                                tint =
+                                    if (micActive) {
+                                        MaterialTheme.colorScheme.onError
+                                    } else {
+                                        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)
+                                    },
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(6.dp))
+
                         val actionButtonBackground =
                             when {
                                 showCancelAction -> MaterialTheme.colorScheme.error
@@ -1098,15 +1138,6 @@ fun AgentChatInputSection(
                                                             setShowAttachmentPanel(false)
                                                         }
                                                     }
-                                                    else -> {
-                                                        if (dictationController.isActive) {
-                                                            dictationController.stop()
-                                                        } else if (dictationController.hasMicPermission()) {
-                                                            dictationController.start()
-                                                        } else {
-                                                            dictationController.launchPermission(dictationPermissionLauncher)
-                                                        }
-                                                    }
                                                 }
                                             },
                                         ),
@@ -1118,15 +1149,12 @@ fun AgentChatInputSection(
                                             showCancelAction -> Icons.Default.Close
                                             showQueueAction -> Icons.Default.Add
                                             canSendMessage -> Icons.AutoMirrored.Filled.Send
-                                            dictationController.isActive -> Icons.Default.Stop
-                                            else -> Icons.Default.Mic
                                         },
                                     contentDescription =
                                         when {
                                             showCancelAction -> context.getString(R.string.cancel)
                                             showQueueAction -> context.getString(R.string.chat_queue_add_message)
                                             canSendMessage -> context.getString(R.string.send)
-                                            else -> context.getString(R.string.voice_input)
                                         },
                                     tint = actionButtonIconTint,
                                     modifier = Modifier.size(18.dp),
@@ -1354,6 +1382,46 @@ fun AgentChatInputSection(
 
                             Spacer(modifier = Modifier.width(6.dp))
 
+// Patch 3: dedicated dictation toggle (always visible)
+                            val micActive = dictationController.isActive
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(36.dp)
+                                        .background(
+                                            if (micActive) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            },
+                                            CircleShape,
+                                        )
+                                        .clickable {
+                                            if (micActive) {
+                                                dictationController.stop()
+                                            } else if (dictationController.hasMicPermission()) {
+                                                dictationController.start()
+                                            } else {
+                                                dictationController.launchPermission(dictationPermissionLauncher)
+                                            }
+                                        },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (micActive) Icons.Default.Stop else Icons.Default.Mic,
+                                    contentDescription = context.getString(R.string.voice_input),
+                                    tint =
+                                        if (micActive) {
+                                            MaterialTheme.colorScheme.onError
+                                        } else {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        },
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(6.dp))
+
                             val actionButtonBackground =
                                 when {
                                     showCancelAction -> MaterialTheme.colorScheme.error
@@ -1416,15 +1484,6 @@ fun AgentChatInputSection(
                                                                 setShowAttachmentPanel(false)
                                                             }
                                                         }
-                                                        else -> {
-                                                            if (dictationController.isActive) {
-                                                                dictationController.stop()
-                                                            } else if (dictationController.hasMicPermission()) {
-                                                                dictationController.start()
-                                                            } else {
-                                                                dictationController.launchPermission(dictationPermissionLauncher)
-                                                            }
-                                                        }
                                                     }
                                                 },
                                             ),
@@ -1436,15 +1495,12 @@ fun AgentChatInputSection(
                                                 showCancelAction -> Icons.Default.Close
                                                 showQueueAction -> Icons.Default.Add
                                                 canSendMessage -> Icons.AutoMirrored.Filled.Send
-                                                dictationController.isActive -> Icons.Default.Stop
-                                                else -> Icons.Default.Mic
                                             },
                                         contentDescription =
                                             when {
                                                 showCancelAction -> context.getString(R.string.cancel)
                                                 showQueueAction -> context.getString(R.string.chat_queue_add_message)
                                                 canSendMessage -> context.getString(R.string.send)
-                                                else -> context.getString(R.string.voice_input)
                                             },
                                         tint = actionButtonIconTint,
                                         modifier = Modifier.size(18.dp),

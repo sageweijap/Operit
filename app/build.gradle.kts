@@ -417,7 +417,7 @@ android {
         applicationId = "com.ai.assistance.operit"
         minSdk = 26
         targetSdk = 34
-        versionCode = 54
+        versionCode = 55
         versionName = "1.12.2+2"
         // Fork build marker: non-default ABI selections (e.g. the arm32 CI
         // matrix passing -Poperit.abis=armeabi-v7a) append a suffix so the

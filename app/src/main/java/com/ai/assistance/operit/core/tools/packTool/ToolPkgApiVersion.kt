@@ -55,11 +55,13 @@ private data class OperitVersion(
     }
 
     companion object {
-        // Host version, e.g. "1.12.2+2" (upstream) or "1.12.2+2-arm32" (fork
-        // arm32 marker appended via versionNameSuffix). The optional trailing
-        // '-suffix' is SemVer-style metadata and is ignored for comparison:
-        // parsing keeps major/minor/patch plus the numeric build after '+',
-        // so a suffixed version compares identically to its base version.
+        // Host version, e.g. "1.12.2+2" (release) or "1.12.2+2-arm32" (an
+        // ABI-suffixed variant build via versionNameSuffix). The trailing
+        // '-suffix' is a build-variant marker that is deliberately ignored
+        // for comparison; it is NOT SemVer metadata (in strict SemVer a '-'
+        // starts a prerelease). Parsing keeps major/minor/patch plus the
+        // numeric build after '+', so a suffixed version compares
+        // identically to its base.
         private val VERSION_PATTERN =
             Regex("^(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+(\\d+))?(?:-[0-9A-Za-z.-]+)?$")
 

@@ -12,6 +12,7 @@ on:
           - assembleDebug
           - ':app:assembleNightly'
           - ':app:assembleClone'
+          - ':app:testDebugUnitTest'
   push:
     branches: [main]
     paths:

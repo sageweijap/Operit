@@ -2829,6 +2829,7 @@
     <!-- STT Service Types -->
     <string name="speech_services_stt_type_sherpa">Sherpa NCNN (本地)</string>
     <string name="speech_services_stt_type_sherpa_mnn">Sherpa MNN (本地, 帶VAD)</string>
+    <string name="speech_services_stt_type_sherpa_onnx">Sherpa ONNX (本地, 串流)</string>
     <string name="speech_services_stt_type_openai">OpenAI STT (遠端)</string>
     <string name="speech_services_stt_type_deepgram">Deepgram STT (遠端)</string>
     

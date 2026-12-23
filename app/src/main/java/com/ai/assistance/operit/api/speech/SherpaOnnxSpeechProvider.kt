@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -240,18 +241,23 @@ class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
             _recognitionState.value = SpeechService.RecognitionState.PREPARING
             // 清空上一轮结果
             _recognitionResult.value = SpeechService.RecognitionResult(text = "", isFinal = false, confidence = 0f)
-            recognizer?.reset()
-
-            // 应用 preroll
+            // v1.10.11 API 的 reset 只接受 OnlineStream（reset(stream)），
+            // 且旧流在上一轮 stopRecognition 已释放，此处新建流天然零状态，无需 reset。
+            // 使用局部 val 承接 preroll 流，不写回字段，避免与后续主循环的 stream 赋值互相踩踏；
+            // decode 后即可释放，不泄漏 native 资源。
             val pendingPcm = SpeechPrerollStore.consumePending()
             if (pendingPcm != null && pendingPcm.isNotEmpty()) {
                 try {
                     recognizer?.let { recognizerInstance ->
-                        stream = recognizerInstance.createStream()
-                        val samples = FloatArray(pendingPcm.size) { i -> pendingPcm[i] / 32768.0f }
-                        stream?.acceptSamples(samples)
-                        while (stream != null && recognizerInstance.isReady(stream)) {
-                            recognizerInstance.decode(stream)
+                        val s = recognizerInstance.createStream()
+                        try {
+                            val samples = FloatArray(pendingPcm.size) { i -> pendingPcm[i] / 32768.0f }
+                            s.acceptWaveform(samples, 16000)
+                            while (recognizerInstance.isReady(s)) {
+                                recognizerInstance.decode(s)
+                            }
+                        } finally {
+                            s.release()
                         }
                     }
                     AppLogger.d(TAG, "Applied preroll: samples=${pendingPcm.size}")
@@ -330,7 +336,7 @@ class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
                             recognizer?.let { recognizerInstance ->
                                 stream?.let { streamInstance ->
                                     val samples = FloatArray(ret) { i -> audioBuffer[i] / 32768.0f }
-                                    streamInstance.acceptSamples(samples)
+                                    streamInstance.acceptWaveform(samples, sampleRateInHz)
                                     
                                     while (recognizerInstance.isReady(streamInstance)) {
                                         recognizerInstance.decode(streamInstance)
@@ -472,13 +478,14 @@ class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
         withContext(Dispatchers.IO) {
             recognizer?.let { recognizerInstance ->
                 val tempStream = recognizerInstance.createStream()
-                tempStream.acceptSamples(audioData)
+                tempStream.acceptWaveform(audioData, 16000)
                 tempStream.inputFinished()
                 while (recognizerInstance.isReady(tempStream)) {
                     recognizerInstance.decode(tempStream)
                 }
                 val result = recognizerInstance.getResult(tempStream)
                 val text = result.text
+                tempStream.release()
                 withContext(Dispatchers.Main) {
                     _recognitionResult.value = SpeechService.RecognitionResult(text = text, isFinal = true, confidence = 1.0f)
                     _recognitionState.value = SpeechService.RecognitionState.IDLE

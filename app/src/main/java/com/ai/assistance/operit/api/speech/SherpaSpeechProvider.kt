@@ -320,7 +320,9 @@ class SherpaSpeechProvider(private val context: Context) : SpeechService {
                                 vad = created
                                 created.reset()
                             }
-                        } catch (e: Exception) {
+                        } catch (e: Throwable) {
+                            // UnsatisfiedLinkError is an Error, not an Exception; catch Throwable so VAD
+                            // failure degrades to non-VAD mode instead of crashing the main process.
                             AppLogger.w(TAG, "Failed to initialize Silero VAD, falling back to non-VAD mode", e)
                             null
                         }

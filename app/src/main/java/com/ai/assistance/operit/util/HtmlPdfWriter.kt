@@ -73,7 +73,10 @@ internal object HtmlPdfWriter {
 
     private fun renderLayers(pages: List<CharSequence>, paint: TextPaint): ByteArray {
         val bytes = ByteArrayOutputStream()
-        PdfDocument().use { layers ->
+        // android.graphics.pdf.PdfDocument 不 implements java.io.Closeable（仅提供 close()），
+        // Kotlin use 扩展不适用，改用显式 try/finally 确保资源释放。
+        val layers = PdfDocument()
+        try {
             pages.forEachIndexed { index, text ->
                 val page = layers.startPage(PdfDocument.PageInfo.Builder(width, height, index + 1).create())
                 try {
@@ -83,6 +86,8 @@ internal object HtmlPdfWriter {
                 }
             }
             layers.writeTo(bytes)
+        } finally {
+            layers.close()
         }
         return bytes.toByteArray()
     }

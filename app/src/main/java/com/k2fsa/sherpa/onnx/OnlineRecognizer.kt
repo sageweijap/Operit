@@ -84,8 +84,7 @@ class OnlineRecognizer(
     assetManager: AssetManager? = null,
     val config: OnlineRecognizerConfig,
 ) {
-    private val ptr: Long
-
+    private var ptr: Long
     init {
         ptr = if (assetManager != null) {
             newFromAsset(assetManager, config)
@@ -93,11 +92,12 @@ class OnlineRecognizer(
             newFromFile(config)
         }
     }
-
     protected fun finalize() {
-        delete(ptr)
+        if (ptr != 0L) {
+            delete(ptr)
+            ptr = 0
+        }
     }
-
     fun release() = finalize()
 
     fun createStream(hotwords: String = ""): OnlineStream {

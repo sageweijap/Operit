@@ -1,0 +1,489 @@
+package com.ai.assistance.operit.api.speech
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import com.ai.assistance.operit.util.AppLogger
+import com.ai.assistance.operit.util.OperitPaths
+import com.ai.assistance.operit.api.speech.SpeechPrerollStore
+import java.io.File
+import com.ai.assistance.operit.util.AssetCopyUtils
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.max
+
+/**
+ * 基于 sherpa-onnx 的本地语音识别实现
+ * sherpa-onnx 是 k2-fsa 维护的现代化语音识别库，支持流式识别、beam search、标点符号等
+ * 替代旧的 sherpa-ncnn 实现，提供更好的识别质量和更小的模型体积
+ * 
+ * 模型：sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23 (int8 量化)
+ * - encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, tokens.txt
+ * - 模型总计约 25MB，RTF ~0.26 (Snapdragon 653, 2 threads, greedy search)
+ */
+@SuppressLint("MissingPermission")
+class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
+    companion object {
+        private const val TAG = "SherpaOnnxSpeechProvider"
+        // 模型资产路径
+        private const val MODEL_ASSET_DIR = "models/sherpa-onnx/zh-14M-int8"
+        // 模型文件名
+        private const val ENCODER_FILE = "encoder.int8.onnx"
+        private const val DECODER_FILE = "decoder.int8.onnx"
+        private const val JOINER_FILE = "joiner.int8.onnx"
+        private const val TOKENS_FILE = "tokens.txt"
+    }
+
+    // sherpa-onnx 核心组件
+    private var recognizer: com.k2fsa.sherpa.onnx.OnlineRecognizer? = null
+    private var stream: com.k2fsa.sherpa.onnx.OnlineStream? = null
+    private var audioRecord: AudioRecord? = null
+    private var recordingJob: Job? = null
+    private val scope = CoroutineScope(Dispatchers.Default)
+
+    private fun clearAndReleaseAudioRecord() {
+        val record = audioRecord
+        audioRecord = null
+
+        if (record != null) {
+            try {
+                if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                    record.stop()
+                }
+            } catch (e: Exception) {
+                AppLogger.w(TAG, "Error stopping AudioRecord", e)
+            }
+            try {
+                record.release()
+            } catch (e: Exception) {
+                AppLogger.w(TAG, "Error releasing AudioRecord", e)
+            }
+        }
+    }
+
+    private val _recognitionState = MutableStateFlow(SpeechService.RecognitionState.UNINITIALIZED)
+    override val currentState: SpeechService.RecognitionState
+        get() = _recognitionState.value
+    override val recognitionStateFlow: StateFlow<SpeechService.RecognitionState> =
+            _recognitionState.asStateFlow()
+
+    private val _recognitionResult = MutableStateFlow(SpeechService.RecognitionResult(""))
+    override val recognitionResultFlow: StateFlow<SpeechService.RecognitionResult> =
+            _recognitionResult.asStateFlow()
+
+    private val _recognitionError = MutableStateFlow(SpeechService.RecognitionError(0, ""))
+    override val recognitionErrorFlow: StateFlow<SpeechService.RecognitionError> =
+            _recognitionError.asStateFlow()
+
+    private val _isInitialized = MutableStateFlow(false)
+    override val isInitialized: StateFlow<Boolean> = _isInitialized.asStateFlow()
+    
+    // 音量级别Flow实现
+    private val _volumeLevelFlow = MutableStateFlow(0f)
+    override val volumeLevelFlow: StateFlow<Float> = _volumeLevelFlow.asStateFlow()
+
+    override val isRecognizing: Boolean
+        get() = currentState == SpeechService.RecognitionState.RECOGNIZING
+
+    // 音量计算相关常量
+    private val VOLUME_SMOOTHING_FACTOR = 0.1f
+    private var currentVolume = 0f
+
+    private val initializeMutex = Mutex()
+    private val recognitionMutex = Mutex()
+
+    override suspend fun initialize(): Boolean {
+        if (isInitialized.value) return true
+        return initializeMutex.withLock {
+            if (isInitialized.value) return@withLock true
+            AppLogger.d(TAG, "Initializing sherpa-onnx...")
+            try {
+                withContext(Dispatchers.IO) {
+                    createRecognizer()
+                    if (recognizer != null) {
+                        AppLogger.d(TAG, "sherpa-onnx initialized successfully")
+                        _isInitialized.value = true
+                        _recognitionState.value = SpeechService.RecognitionState.IDLE
+                        true
+                    } else {
+                        AppLogger.e(TAG, "Failed to create sherpa-onnx recognizer")
+                        _recognitionState.value = SpeechService.RecognitionState.ERROR
+                        _recognitionError.value =
+                            SpeechService.RecognitionError(-1, "Failed to initialize recognizer")
+                        false
+                    }
+                }
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Failed to initialize sherpa-onnx", e)
+                _recognitionState.value = SpeechService.RecognitionState.ERROR
+                _recognitionError.value =
+                    SpeechService.RecognitionError(-1, e.message ?: "Unknown error")
+                false
+            }
+        }
+    }
+
+    private fun createRecognizer() {
+        val localModelDir: File
+        try {
+            val targetDir = File(OperitPaths.sherpaOnnxModelsDir(context), "zh-14M-int8")
+            localModelDir = AssetCopyUtils.copyAssetDirRecursive(
+                context,
+                MODEL_ASSET_DIR,
+                targetDir
+            )
+        } catch (e: IOException) {
+            AppLogger.e(TAG, "Failed to copy model assets.", e)
+            _recognitionState.value = SpeechService.RecognitionState.ERROR
+            _recognitionError.value =
+                    SpeechService.RecognitionError(-1, "Failed to prepare model files.")
+            return
+        }
+
+        // 构建 sherpa-onnx OnlineRecognizerConfig
+        val featConfig = com.k2fsa.sherpa.onnx.FeatureConfig(
+            sampleRate = 16000,
+            featureDim = 80
+        )
+
+        val modelConfig = com.k2fsa.sherpa.onnx.OnlineModelConfig(
+            transducer = com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig(
+                encoder = File(localModelDir, ENCODER_FILE).absolutePath,
+                decoder = File(localModelDir, DECODER_FILE).absolutePath,
+                joiner = File(localModelDir, JOINER_FILE).absolutePath
+            ),
+            tokens = File(localModelDir, TOKENS_FILE).absolutePath,
+            numThreads = 2, // N910U 双核心
+            provider = "cpu",
+            debug = false
+        )
+
+        val endpointConfig = com.k2fsa.sherpa.onnx.EndpointConfig(
+            rule1 = com.k2fsa.sherpa.onnx.EndpointRule(false, 2.4f, 0.0f),
+            rule2 = com.k2fsa.sherpa.onnx.EndpointRule(true, 1.2f, 0.0f),
+            rule3 = com.k2fsa.sherpa.onnx.EndpointRule(false, 0.0f, 20.0f)
+        )
+
+        val recognizerConfig = com.k2fsa.sherpa.onnx.OnlineRecognizerConfig(
+            featConfig = featConfig,
+            modelConfig = modelConfig,
+            endpointConfig = endpointConfig,
+            enableEndpoint = true,
+            decodingMethod = "greedy_search",
+            maxActivePaths = 4,
+            hotwordsFile = "",
+            hotwordsScore = 1.5f
+        )
+        // v1.10.11 API：通过构造函数创建（assetManager 为空时内部走 newFromFile）
+        recognizer = com.k2fsa.sherpa.onnx.OnlineRecognizer(config = recognizerConfig)
+    }
+
+    /**
+     * 计算音频缓冲区的音量级别
+     */
+    private fun calculateVolumeLevel(buffer: ShortArray, size: Int): Float {
+        if (size <= 0) return 0f
+        
+        var sum = 0.0
+        for (i in 0 until size) {
+            sum += abs(buffer[i].toDouble())
+        }
+        
+        val average = sum / size
+        val maxAmplitude = 32768.0
+        val db = if (average > 0) 20 * log10(average / maxAmplitude) else -160.0
+        
+        val normalizedDb = (db + 60.0) / 60.0
+        val volume = normalizedDb.coerceIn(0.0, 1.0).toFloat()
+        
+        currentVolume = currentVolume * (1 - VOLUME_SMOOTHING_FACTOR) + volume * VOLUME_SMOOTHING_FACTOR
+        
+        return currentVolume
+    }
+
+    override suspend fun startRecognition(
+            languageCode: String,
+            continuousMode: Boolean,
+            partialResults: Boolean,
+            audioSource: Int,
+    ): Boolean {
+        return recognitionMutex.withLock {
+            if (!isInitialized.value) {
+                if (!initialize()) return@withLock false
+            }
+            if (
+                currentState == SpeechService.RecognitionState.PREPARING ||
+                    currentState == SpeechService.RecognitionState.PROCESSING ||
+                    currentState == SpeechService.RecognitionState.RECOGNIZING ||
+                    recordingJob?.isActive == true
+            ) {
+                return@withLock false
+            }
+
+            // 防御性清理
+            clearAndReleaseAudioRecord()
+
+            _recognitionState.value = SpeechService.RecognitionState.PREPARING
+            // 清空上一轮结果
+            _recognitionResult.value = SpeechService.RecognitionResult(text = "", isFinal = false, confidence = 0f)
+            recognizer?.reset()
+
+            // 应用 preroll
+            val pendingPcm = SpeechPrerollStore.consumePending()
+            if (pendingPcm != null && pendingPcm.isNotEmpty()) {
+                try {
+                    recognizer?.let { recognizerInstance ->
+                        stream = recognizerInstance.createStream()
+                        val samples = FloatArray(pendingPcm.size) { i -> pendingPcm[i] / 32768.0f }
+                        stream?.acceptSamples(samples)
+                        while (stream != null && recognizerInstance.isReady(stream)) {
+                            recognizerInstance.decode(stream)
+                        }
+                    }
+                    AppLogger.d(TAG, "Applied preroll: samples=${pendingPcm.size}")
+                } catch (e: Exception) {
+                    AppLogger.w(TAG, "Failed to apply preroll", e)
+                }
+            }
+
+            val sampleRateInHz = 16000
+            val channelConfig = AudioFormat.CHANNEL_IN_MONO
+            val audioFormat = AudioFormat.ENCODING_PCM_16BIT
+            val minBufferSize = AudioRecord.getMinBufferSize(sampleRateInHz, channelConfig, audioFormat)
+
+            if (minBufferSize <= 0) {
+                AppLogger.e(TAG, "AudioRecord.getMinBufferSize returned invalid size: $minBufferSize")
+                _recognitionState.value = SpeechService.RecognitionState.ERROR
+                _recognitionError.value = SpeechService.RecognitionError(-2, "Invalid AudioRecord buffer size")
+                return@withLock false
+            }
+
+            audioRecord =
+                    AudioRecord(
+                            audioSource,
+                            sampleRateInHz,
+                            channelConfig,
+                            audioFormat,
+                            minBufferSize * 2
+                    )
+            val recordInstance = audioRecord
+            if (recordInstance == null || recordInstance.state != AudioRecord.STATE_INITIALIZED) {
+                AppLogger.e(TAG, "AudioRecord is not initialized (state=${recordInstance?.state})")
+                clearAndReleaseAudioRecord()
+                _recognitionState.value = SpeechService.RecognitionState.ERROR
+                _recognitionError.value = SpeechService.RecognitionError(-3, "AudioRecord not initialized")
+                return@withLock false
+            }
+            try {
+                recordInstance.startRecording()
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "AudioRecord.startRecording failed", e)
+                clearAndReleaseAudioRecord()
+                _recognitionState.value = SpeechService.RecognitionState.ERROR
+                _recognitionError.value = SpeechService.RecognitionError(-4, e.message ?: "AudioRecord start failed")
+                return@withLock false
+            }
+            
+            // 创建新的流用于实时识别
+            stream = recognizer?.createStream()
+            
+            _recognitionState.value = SpeechService.RecognitionState.RECOGNIZING
+            currentVolume = 0f
+            _volumeLevelFlow.value = 0f
+            AppLogger.d(TAG, "Started recording")
+
+            recordingJob =
+                    scope.launch {
+                    try {
+                        val bufferSize = minBufferSize
+                        val audioBuffer = ShortArray(bufferSize)
+                        var lastText = ""
+
+                        while (isActive &&
+                                _recognitionState.value == SpeechService.RecognitionState.RECOGNIZING) {
+                            val ret = try {
+                                audioRecord?.read(audioBuffer, 0, audioBuffer.size) ?: 0
+                            } catch (e: Exception) {
+                                AppLogger.w(TAG, "AudioRecord.read failed", e)
+                                break
+                            }
+                            if (ret <= 0) break
+
+                            SpeechPrerollStore.appendPcm(audioBuffer, ret)
+                            val volumeLevel = calculateVolumeLevel(audioBuffer, ret)
+                            _volumeLevelFlow.value = volumeLevel
+
+                            recognizer?.let { recognizerInstance ->
+                                stream?.let { streamInstance ->
+                                    val samples = FloatArray(ret) { i -> audioBuffer[i] / 32768.0f }
+                                    streamInstance.acceptSamples(samples)
+                                    
+                                    while (recognizerInstance.isReady(streamInstance)) {
+                                        recognizerInstance.decode(streamInstance)
+                                    }
+
+                                    val isEndpoint = recognizerInstance.isEndpoint(streamInstance)
+                                    val result = recognizerInstance.getResult(streamInstance)
+                                    val text = result.text
+
+                                    if (text.isNotBlank()) {
+                                        if (isEndpoint) {
+                                            lastText = text
+                                            _recognitionResult.value =
+                                                SpeechService.RecognitionResult(text = text, isFinal = true, confidence = 1.0f)
+                                        } else if (partialResults && lastText != text) {
+                                            lastText = text
+                                            _recognitionResult.value =
+                                                SpeechService.RecognitionResult(text = text, isFinal = false, confidence = 0.8f)
+                                        }
+                                    }
+
+                                    if (isEndpoint) {
+                                        recognizerInstance.reset(streamInstance)
+                                        if (!continuousMode) {
+                                            _recognitionState.value = SpeechService.RecognitionState.IDLE
+                                            return@launch
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        AppLogger.e(TAG, "Recording loop failed", e)
+                    } finally {
+                        withContext(Dispatchers.Main) {
+                            _recognitionState.value = SpeechService.RecognitionState.IDLE
+                            _volumeLevelFlow.value = 0f
+                        }
+                        AppLogger.d(TAG, "Stopped recording.")
+                    }
+                    }
+            return@withLock true
+        }
+    }
+
+    override suspend fun stopRecognition(): Boolean {
+        return recognitionMutex.withLock {
+            if (recordingJob?.isActive == true &&
+                            _recognitionState.value == SpeechService.RecognitionState.RECOGNIZING
+            ) {
+                AppLogger.d(TAG, "Stopping recognition...")
+                try {
+                    audioRecord?.stop()
+                } catch (e: Exception) {
+                    AppLogger.w(TAG, "Error stopping AudioRecord", e)
+                }
+                _recognitionState.value =
+                        SpeechService.RecognitionState.PROCESSING
+
+                recordingJob?.cancel()
+                try {
+                    recordingJob?.join()
+                } catch (_: Exception) {
+                }
+                recordingJob = null
+
+                // Finalize recognition - 获取最终结果
+                try {
+                    stream?.inputFinished()
+                    recognizer?.let { recognizerInstance ->
+                        stream?.let { streamInstance ->
+                            while (recognizerInstance.isReady(streamInstance)) {
+                                recognizerInstance.decode(streamInstance)
+                            }
+                            val finalResult = recognizerInstance.getResult(streamInstance)
+                            val text = finalResult.text
+                            _recognitionResult.value = SpeechService.RecognitionResult(text = text, isFinal = true, confidence = 1.0f)
+                        }
+                    }
+                } catch (e: Exception) {
+                    AppLogger.w(TAG, "Finalize recognition failed", e)
+                }
+
+                clearAndReleaseAudioRecord()
+                _recognitionState.value = SpeechService.RecognitionState.IDLE
+                _volumeLevelFlow.value = 0f
+                return@withLock true
+            }
+            return@withLock false
+        }
+    }
+
+    override suspend fun cancelRecognition() {
+        recognitionMutex.withLock {
+            if (recordingJob?.isActive == true) {
+                recordingJob?.cancel()
+                try {
+                    recordingJob?.join()
+                } catch (_: Exception) {
+                }
+            }
+            recordingJob = null
+            clearAndReleaseAudioRecord()
+            _recognitionState.value = SpeechService.RecognitionState.IDLE
+            _volumeLevelFlow.value = 0f
+            // 同步清空识别文本
+            _recognitionResult.value = SpeechService.RecognitionResult(text = "", isFinal = false, confidence = 0f)
+        }
+    }
+
+    override fun shutdown() {
+        runBlocking {
+            try {
+                cancelRecognition()
+            } catch (_: Exception) {
+            }
+            withContext(Dispatchers.IO) {
+                try {
+                    recognizer?.release()
+                } catch (_: Exception) {
+                }
+                recognizer = null
+                stream = null
+            }
+            _isInitialized.value = false
+            _recognitionState.value = SpeechService.RecognitionState.UNINITIALIZED
+            _volumeLevelFlow.value = 0f
+            _recognitionResult.value = SpeechService.RecognitionResult(text = "", isFinal = false, confidence = 0f)
+        }
+    }
+
+    override suspend fun getSupportedLanguages(): List<String> =
+            withContext(Dispatchers.IO) {
+                return@withContext listOf("zh", "en")
+            }
+
+    override suspend fun recognize(audioData: FloatArray) {
+        // 非流式识别：创建临时流进行识别
+        withContext(Dispatchers.IO) {
+            recognizer?.let { recognizerInstance ->
+                val tempStream = recognizerInstance.createStream()
+                tempStream.acceptSamples(audioData)
+                tempStream.inputFinished()
+                while (recognizerInstance.isReady(tempStream)) {
+                    recognizerInstance.decode(tempStream)
+                }
+                val result = recognizerInstance.getResult(tempStream)
+                val text = result.text
+                withContext(Dispatchers.Main) {
+                    _recognitionResult.value = SpeechService.RecognitionResult(text = text, isFinal = true, confidence = 1.0f)
+                    _recognitionState.value = SpeechService.RecognitionState.IDLE
+                }
+            }
+        }
+    }
+}

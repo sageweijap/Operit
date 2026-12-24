@@ -123,8 +123,38 @@ fun SpeechToTextScreen(navController: NavController) {
     // recognitionMode 是驱动服务实例创建的唯一状态源
     var recognitionMode by remember { mutableStateOf(SpeechServiceFactory.SpeechServiceType.SHERPA_NCNN) }
 
+    // 引擎冲突回落状态：非 null 表示当前服务是回落建立（值为实际使用的引擎）
+    var activeEngine by remember { mutableStateOf<SpeechServiceFactory.SpeechServiceType?>(null) }
+
+    // 冲突安全的服务创建：目标本地引擎被其他语音功能占用时，回落到占用中的引擎而不是崩溃
+    fun createServiceFor(
+        ctx: Context,
+        mode: SpeechServiceFactory.SpeechServiceType,
+    ): SpeechService {
+        return try {
+            val service = SpeechServiceFactory.createSpeechService(ctx, mode)
+            // 直接创建成功：清除回落提示状态
+            activeEngine = null
+            service
+        } catch (e: IllegalStateException) {
+            val busyName = e.message
+                ?.substringAfter("already active: ", "")
+                ?.substringBefore(".")
+                ?.trim()
+            val busyType = busyName?.let { name ->
+                SpeechServiceFactory.SpeechServiceType.values().firstOrNull { it.name == name }
+            }
+            if (busyType == null || busyType == mode) {
+                throw e
+            }
+            // 目标引擎被占用：回落到占用中的引擎，并记录提示状态
+            activeEngine = busyType
+            SpeechServiceFactory.createSpeechService(ctx, busyType)
+        }
+    }
+
     var speechService by remember {
-        mutableStateOf(SpeechServiceFactory.createSpeechService(context, recognitionMode))
+        mutableStateOf(createServiceFor(context, recognitionMode))
     }
 
     LaunchedEffect(recognitionMode) {
@@ -132,7 +162,7 @@ fun SpeechToTextScreen(navController: NavController) {
             speechService.shutdown()
         } catch (_: Exception) {
         }
-        speechService = SpeechServiceFactory.createSpeechService(context, recognitionMode)
+        speechService = createServiceFor(context, recognitionMode)
     }
 
     DisposableEffect(Unit) {
@@ -341,6 +371,20 @@ fun SpeechToTextScreen(navController: NavController) {
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
+
+                // 引擎冲突回落提示
+                val conflictActive = activeEngine
+                if (conflictActive != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.speech_engine_conflict,
+                            getEngineName(conflictActive)
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    )
+                }
 
                 // 语音识别引擎选择
                 Row(

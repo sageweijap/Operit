@@ -2066,6 +2066,7 @@
     <string name="recognizing">正在识别中...</string>
     <string name="not_recognizing">未识别</string>
     <string name="engine_init_failed">引擎 %s 初始化失败。</string>
+    <string name="speech_engine_conflict">检测到其他语音功能正在使用本地语音引擎，已切换为 %1$s 引擎。</string>
     <string name="recognition_error">识别错误: %s</string>
     <string name="start_recognition_error">开始识别错误: %s</string>
     <string name="stop_recognition_error">停止识别错误: %s</string>

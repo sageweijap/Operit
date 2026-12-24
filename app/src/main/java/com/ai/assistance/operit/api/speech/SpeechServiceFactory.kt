@@ -45,7 +45,7 @@ object SpeechServiceFactory {
         val effectiveType = when (selectedType) {
             SpeechServiceType.OPENAI_STT,
             SpeechServiceType.DEEPGRAM_STT,
-            -> SpeechServiceType.SHERPA_NCNN
+            -> SpeechServiceType.SHERPA_ONNX
             else -> selectedType
         }
         return createSpeechService(context, effectiveType, profile.httpConfig)
@@ -66,7 +66,7 @@ object SpeechServiceFactory {
         httpConfig: SttHttpConfig,
     ): SpeechService {
         return when (type) {
-            SpeechServiceType.SHERPA_NCNN -> acquireLocalSpeechService(context, type)
+            SpeechServiceType.SHERPA_NCNN -> acquireLocalSpeechService(context, SpeechServiceType.SHERPA_ONNX)
             SpeechServiceType.SHERPA_ONNX -> acquireLocalSpeechService(context, type)
             SpeechServiceType.OPENAI_STT -> {
                 runBlocking {
@@ -134,7 +134,7 @@ object SpeechServiceFactory {
                 } else {
                     val service =
                         when (type) {
-                            SpeechServiceType.SHERPA_NCNN -> SherpaSpeechProvider(appContext)
+                            SpeechServiceType.SHERPA_NCNN -> SherpaOnnxSpeechProvider(appContext)
                             SpeechServiceType.SHERPA_ONNX -> SherpaOnnxSpeechProvider(appContext)
                             else -> throw IllegalArgumentException("Not a local SpeechService type: $type")
                         }
@@ -219,7 +219,7 @@ object SpeechServiceFactory {
             return acquireLocalSpeechService(context, fallbackEntry.type)
         }
 
-        return createSpeechService(context, SpeechServiceType.SHERPA_NCNN)
+        return createSpeechService(context, SpeechServiceType.SHERPA_ONNX)
     }
 
     /** 重置单例实例 在需要更改语音识别服务类型或释放资源时调用 */

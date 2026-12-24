@@ -2143,7 +2143,7 @@ fun SpeechServicesSettingsScreen(
                                 expanded = sttDropdownExpanded,
                                 onDismissRequest = { sttDropdownExpanded = false }
                             ) {
-                                SpeechServiceFactory.SpeechServiceType.values().forEach { type ->
+                                SpeechServiceFactory.SpeechServiceType.values().filter { it != SpeechServiceFactory.SpeechServiceType.SHERPA_NCNN }.forEach { type ->
                                     DropdownMenuItem(
                                         text = { 
                                             Text(

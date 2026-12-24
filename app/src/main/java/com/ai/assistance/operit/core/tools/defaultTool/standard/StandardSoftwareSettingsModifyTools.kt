@@ -527,7 +527,7 @@ class StandardSoftwareSettingsModifyTools(private val context: Context) {
                 getParameterValue(tool, "stt_service_type")?.let { raw ->
                     when {
                         raw.trim().equals("SHERPA_MNN", ignoreCase = true) ->
-                            SpeechServiceFactory.SpeechServiceType.SHERPA_NCNN
+                            SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX
 
                         else ->
                             SpeechServiceFactory.SpeechServiceType.values().firstOrNull {

@@ -75,7 +75,7 @@ class SpeechServicesPreferences(private val context: Context) {
 
         // Default Values
         val DEFAULT_TTS_SERVICE_TYPE = VoiceServiceFactory.VoiceServiceType.SIMPLE_TTS
-        val DEFAULT_STT_SERVICE_TYPE = SpeechServiceFactory.SpeechServiceType.SHERPA_NCNN
+        val DEFAULT_STT_SERVICE_TYPE = SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX
 
         const val DEFAULT_TTS_SPEECH_RATE = 1.0f
         const val DEFAULT_TTS_PITCH = 1.0f
@@ -110,7 +110,8 @@ class SpeechServicesPreferences(private val context: Context) {
 
         private fun parseSttServiceType(raw: String?): SpeechServiceFactory.SpeechServiceType {
             if (raw == null) return DEFAULT_STT_SERVICE_TYPE
-            if (raw == "SHERPA_MNN") return SpeechServiceFactory.SpeechServiceType.SHERPA_NCNN
+            if (raw == "SHERPA_MNN") return SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX
+            if (raw == "SHERPA_NCNN") return SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX
             return runCatching { SpeechServiceFactory.SpeechServiceType.valueOf(raw) }
                 .getOrElse { DEFAULT_STT_SERVICE_TYPE }
         }

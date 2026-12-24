@@ -236,6 +236,8 @@ fun SpeechToTextScreen(navController: NavController) {
     // 切换识别引擎现在只改变状态，Compose框架会处理后续的重新创建和初始化
     fun switchRecognitionMode() {
         recognitionMode = when (recognitionMode) {
+            SpeechServiceFactory.SpeechServiceType.SHERPA_NCNN ->
+                SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX
             SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX ->
                 SpeechServiceFactory.SpeechServiceType.OPENAI_STT
             SpeechServiceFactory.SpeechServiceType.OPENAI_STT ->

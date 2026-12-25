@@ -442,7 +442,7 @@
     <string name="speech_recognition_result_placeholder">Los resultados del reconocimiento de voz se mostrarán aquí</string>
     <string name="recognition_settings">Configuración de Reconocimiento</string>
     <string name="recognition_engine">Motor de Reconocimiento</string>
-    <string name="sherpa_ncnn_best">Sherpa-ncnn (Mejor)</string>
+    <string name="sherpa_ncnn_best">Sherpa-ONNX (Mejor)</string>
     <string name="switch_engine">Cambiar Motor</string>
     <string name="recognition_language">Idioma de Reconocimiento</string>
     <string name="start_recording">Iniciar Grabación</string>
@@ -2633,7 +2633,7 @@
     <string name="streaming_rendering">Renderizado en streaming (Streaming)</string>
     <string name="copy_text">Copiar texto</string>
     <string name="no_text_to_copy">No hay texto para copiar</string>
-    <string name="speech_recognition_instructions">1. Seleccione el motor de reconocimiento (Android nativo/Sherpa-ncnn/Whisper offline)\n2. Seleccione el idioma de reconocimiento (chino/inglés, etc.)\n3. Toque el botón de inicio de grabación\n4. Toque el botón de detener al terminar de hablar\n5. Vea el resultado del reconocimiento</string>
+    <string name="speech_recognition_instructions">1. Seleccione el motor de reconocimiento (Android nativo/Sherpa-ONNX/Whisper offline)\n2. Seleccione el idioma de reconocimiento (chino/inglés, etc.)\n3. Toque el botón de inicio de grabación\n4. Toque el botón de detener al terminar de hablar\n5. Vea el resultado del reconocimiento</string>
     <string name="activity_monitor">Monitor de actividad</string>
     <string name="smart_build">Compilación inteligente</string>
     <string name="target_app">Objetivo: %1$s</string>
@@ -3091,7 +3091,7 @@ Ahora puede usar el modo AutoGLM en la interfaz de conversación.</string>
     <string name="speech_services_tts_type_minimax">MiniMax TTS</string>
     <string name="speech_services_tts_type_openai_ws">OpenAI Realtime (WebSocket)</string>
     <string name="speech_services_tts_type_openai">OpenAI Voz (HTTP)</string>
-    <string name="speech_services_stt_type_sherpa">Sherpa NCNN (local)</string>
+    <string name="speech_services_stt_type_sherpa">Sherpa ONNX (local)</string>
     <string name="speech_services_stt_type_sherpa_mnn">Sherpa MNN (local, con VAD)</string>
     <string name="speech_services_tts_cleaner_title">Lista de expresiones regulares de limpieza TTS</string>
     <string name="speech_services_tts_cleaner_desc">Antes de leer, use estas expresiones regulares para eliminar el texto coincidente.</string>
@@ -3266,7 +3266,7 @@ Ahora puede usar el modo AutoGLM en la interfaz de conversación.</string>
     <string name="speech_services_info_tts_title">Texto a voz (TTS)</string>
     <string name="speech_services_info_tts_desc">El servicio TTS convierte texto en voz. Puede usar el TTS del sistema integrado o conectarse a una interfaz de voz HTTP/WebSocket remota.</string>
     <string name="speech_services_info_stt_title">Voz a texto (STT)</string>
-    <string name="speech_services_info_stt_desc">El servicio STT convierte voz en texto. Admite los motores integrados Sherpa NCNN y Sherpa MNN, ambos ejecutables localmente sin necesidad de conexión a internet. Sherpa MNN integra la función VAD (detección de actividad de voz) para mejorar la precisión del reconocimiento y la eficiencia de recursos.</string>
+    <string name="speech_services_info_stt_desc">El servicio STT convierte voz en texto. Admite el motor integrado Sherpa ONNX con streaming, que se ejecuta completamente en el dispositivo local sin necesidad de conexión a internet. El motor integra la función VAD (detección de actividad de voz) para mejorar la precisión del reconocimiento y la eficiencia de recursos.</string>
     <string name="operit_terminal_wizard_title">Asistente de configuración de OperitTerminal</string>
     <string name="operit_terminal_not_installed">OperitTerminal no está instalado</string>
     <string name="operit_terminal_update_available">Hay una actualización disponible para OperitTerminal</string>

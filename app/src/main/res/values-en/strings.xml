@@ -1925,7 +1925,7 @@
     <string name="no_text_to_copy">No text to copy</string>
     <string name="recognition_settings">Recognition Settings</string>
     <string name="recognition_engine">Recognition Engine</string>
-    <string name="sherpa_ncnn_best">Sherpa-ncnn (Best)</string>
+    <string name="sherpa_ncnn_best">Sherpa-ONNX (Best)</string>
     <string name="switch_engine">Switch Engine</string>
     <string name="recognition_language">Recognition Language</string>
     <string name="start_recording">Start Recording</string>
@@ -1943,7 +1943,7 @@
     <string name="speech_usage_steps">1. Select speech engine\n2. Click start recording button\n3. Speak clearly\n4. Click stop recording\n5. Wait for transcription results</string>
     <string name="speech_engine_note">Note: Different speech engines may have different accuracy and supported languages</string>
     <string name="usage_instructions">Usage Instructions</string>
-    <string name="speech_recognition_instructions">1. Select recognition engine (Android Native/Sherpa-ncnn/Whisper Offline)\n2. Select recognition language (Chinese/English etc.)\n3. Click start recording button\n4. Click stop button after speaking\n5. View recognition results</string>
+    <string name="speech_recognition_instructions">1. Select recognition engine (Android Native/Sherpa-ONNX/Whisper Offline)\n2. Select recognition language (Chinese/English etc.)\n3. Click start recording button\n4. Click stop button after speaking\n5. View recognition results</string>
     <string name="activity_monitor">Activity Monitor</string>
     <string name="smart_build">Smart Build</string>
     <string name="target_app">Target: %1$s</string>
@@ -2771,7 +2771,7 @@
     <string name="speech_services_tts_type_openai">OpenAI Voice (HTTP)</string>
     
     <!-- STT Service Types -->
-    <string name="speech_services_stt_type_sherpa">Sherpa NCNN (Local)</string>
+    <string name="speech_services_stt_type_sherpa">Sherpa ONNX (Local)</string>
     <string name="speech_services_stt_type_sherpa_mnn">Sherpa MNN (Local, with VAD)</string>
     <string name="speech_services_stt_type_sherpa_onnx">Sherpa ONNX (Local, streaming)</string>
     <string name="speech_services_stt_type_openai">OpenAI STT (Remote)</string>
@@ -2933,7 +2933,7 @@
     <string name="speech_services_info_tts_title">Text-to-Speech (TTS)</string>
     <string name="speech_services_info_tts_desc">TTS service converts text to speech. You can use the built-in system TTS engine or connect to remote HTTP / WebSocket speech APIs.</string>
     <string name="speech_services_info_stt_title">Speech-to-Text (STT)</string>
-    <string name="speech_services_info_stt_desc">STT service converts speech to text. Supports built-in Sherpa NCNN and Sherpa MNN engines, both run on local device without network connection. Sherpa MNN integrates VAD (Voice Activity Detection) capability for improved recognition accuracy and resource efficiency.</string>
+    <string name="speech_services_info_stt_desc">STT service converts speech to text. Supports the built-in Sherpa ONNX streaming engine, which runs entirely on the local device without any network connection. The engine integrates VAD (Voice Activity Detection) for improved recognition accuracy and resource efficiency.</string>
     
     <!-- Permission Names -->
     <string name="perm_name_camera">Camera</string>

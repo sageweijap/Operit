@@ -1687,7 +1687,7 @@
     <string name="no_text_to_copy">복사할 텍스트가 없습니다.</string>
     <string name="recognition_settings">인식 설정</string>
     <string name="recognition_engine">인식 엔진</string>
-    <string name="sherpa_ncnn_best">Sherpa-ncnn(최고)</string>
+    <string name="sherpa_ncnn_best">Sherpa-ONNX(최고)</string>
     <string name="switch_engine">엔진 전환</string>
     <string name="recognition_language">인식 언어</string>
     <string name="start_recording">녹음 시작</string>
@@ -1705,7 +1705,7 @@
     <string name="speech_usage_steps">1. 음성 엔진을 선택합니다\n2. 녹음 시작 버튼을 누릅니다\n3. 또렷하게 말합니다\n4. 녹음 중지를 누릅니다\n5. 음성 인식 결과를 기다립니다</string>
     <string name="speech_engine_note">참고: 음성 엔진에 따라 정확도와 지원 언어가 다를 수 있습니다.</string>
     <string name="usage_instructions">사용 지침</string>
-    <string name="speech_recognition_instructions">1. 인식 엔진(Android Native/Sherpa-ncnn/Whisper Offline)을 선택합니다\n2. 인식 언어(중국어/영어 등)를 선택합니다\n3. 녹음 시작 버튼을 누릅니다\n4. 말을 마친 뒤 중지 버튼을 누릅니다\n5. 인식 결과를 확인합니다</string>
+    <string name="speech_recognition_instructions">1. 인식 엔진(Android Native/Sherpa-ONNX/Whisper Offline)을 선택합니다\n2. 인식 언어(중국어/영어 등)를 선택합니다\n3. 녹음 시작 버튼을 누릅니다\n4. 말을 마친 뒤 중지 버튼을 누릅니다\n5. 인식 결과를 확인합니다</string>
     <string name="activity_monitor">Activity 모니터</string>
     <string name="smart_build">스마트 빌드</string>
     <string name="target_app">대상: %1$s</string>
@@ -2374,7 +2374,7 @@
     <string name="speech_services_tts_type_openai_ws">OpenAI Realtime(WebSocket)</string>
     <string name="speech_services_tts_type_openai">OpenAI 음성(HTTP)</string>
     <string name="speech_services_tts_type_vits">VITS/Piper TTS (로컬)</string>
-    <string name="speech_services_stt_type_sherpa">Sherpa-ncnn(로컬)</string>
+    <string name="speech_services_stt_type_sherpa">Sherpa ONNX(로컬)</string>
     <string name="speech_services_stt_type_sherpa_mnn">Sherpa MNN(로컬, VAD 사용)</string>
     <string name="speech_services_stt_type_openai">OpenAI STT(원격)</string>
     <string name="speech_services_stt_type_deepgram">Deepgram STT (원격)</string>
@@ -2528,7 +2528,7 @@
     <string name="speech_services_info_tts_title">텍스트 음성 변환(TTS)</string>
     <string name="speech_services_info_tts_desc">TTS 서비스는 텍스트를 음성으로 변환합니다. 내장된 시스템 TTS 엔진을 사용하거나 원격 HTTP/WebSocket 음성 API에 연결할 수 있습니다.</string>
     <string name="speech_services_info_stt_title">음성-문자 변환(STT)</string>
-    <string name="speech_services_info_stt_desc">STT 서비스는 음성을 텍스트로 변환합니다. 내장 Sherpa-ncnn 및 Sherpa MNN 엔진을 지원하며, 두 엔진 모두 네트워크 연결 없이 로컬 기기에서 실행됩니다. Sherpa MNN은 인식 정확도와 리소스 효율성을 높이기 위해 VAD(음성 활동 감지) 기능을 통합합니다.</string>
+    <string name="speech_services_info_stt_desc">STT 서비스는 음성을 텍스트로 변환합니다. 내장 Sherpa ONNX 스트리밍 엔진을 지원하며, 이 엔진은 네트워크 연결 없이 로컬 기기에서 완전히 실행됩니다. 엔진은 인식 정확도와 리소스 효율성을 높이기 위해 VAD(음성 활동 감지) 기능을 통합합니다.</string>
     <string name="perm_name_camera">카메라</string>
     <string name="perm_name_read_contacts">연락처 읽기</string>
     <string name="perm_name_write_contacts">연락처 쓰기</string>

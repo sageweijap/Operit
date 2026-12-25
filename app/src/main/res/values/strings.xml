@@ -2055,7 +2055,7 @@
     <string name="no_text_to_copy">没有可复制的文本</string>
     <string name="recognition_settings">识别设置</string>
     <string name="recognition_engine">识别引擎</string>
-    <string name="sherpa_ncnn_best">Sherpa-ncnn (最佳)</string>
+    <string name="sherpa_ncnn_best">Sherpa-ONNX (最佳)</string>
     <string name="switch_engine">切换引擎</string>
     <string name="recognition_language">识别语言</string>
     <string name="start_recording">开始录音</string>
@@ -2074,7 +2074,7 @@
     <string name="speech_usage_steps">1. 选择语音引擎\n2. 点击开始录音按钮\n3. 清晰地说话\n4. 点击停止录音\n5. 等待转录结果</string>
     <string name="speech_engine_note">注意：不同的语音引擎可能有不同的准确度和支持的语言</string>
     <string name="usage_instructions">使用说明</string>
-    <string name="speech_recognition_instructions">1. 选择识别引擎（Android原生/Sherpa-ncnn/Whisper离线）\n2. 选择识别语言（中文/英文等）\n3. 点击开始录音按钮\n4. 说话完成后点击停止按钮\n5. 查看识别结果</string>
+    <string name="speech_recognition_instructions">1. 选择识别引擎（Android原生/Sherpa-ONNX/Whisper离线）\n2. 选择识别语言（中文/英文等）\n3. 点击开始录音按钮\n4. 说话完成后点击停止按钮\n5. 查看识别结果</string>
     <string name="activity_monitor">Activity监听</string>
     <string name="smart_build">智能构建</string>
     <string name="target_app">目标: %1$s</string>
@@ -2829,7 +2829,7 @@
     <string name="speech_services_tts_type_vits">VITS/Piper TTS (本地)</string>
     
     <!-- STT Service Types -->
-    <string name="speech_services_stt_type_sherpa">Sherpa NCNN (本地)</string>
+    <string name="speech_services_stt_type_sherpa">Sherpa ONNX (本地)</string>
     <string name="speech_services_stt_type_sherpa_mnn">Sherpa MNN (本地, 带VAD)</string>
     <string name="speech_services_stt_type_sherpa_onnx">Sherpa ONNX (本地, 串流)</string>
     <string name="speech_services_stt_type_openai">OpenAI STT (远程)</string>
@@ -3004,7 +3004,7 @@
     <string name="speech_services_info_tts_title">文本转语音 (TTS)</string>
     <string name="speech_services_info_tts_desc">TTS 服务将文本转换为语音。您可以使用内置系统 TTS，或连接远程 HTTP / WebSocket 语音接口。</string>
     <string name="speech_services_info_stt_title">语音转文本 (STT)</string>
-    <string name="speech_services_info_stt_desc">STT 服务将语音转换为文本。支持内置的 Sherpa NCNN 和 Sherpa MNN 引擎，均可在本地设备上运行，不需要网络连接。Sherpa MNN 集成了 VAD（语音活动检测）功能，可提升识别准确性和资源利用效率。</string>
+    <string name="speech_services_info_stt_desc">STT 服务将语音转换为文本。支持内置的 Sherpa ONNX 串流引擎，完全在本地设备上运行，不需要网络连接。引擎集成了 VAD（语音活动检测）功能，可提升识别准确性和资源利用效率。</string>
     
     <!-- Permission Names -->
     <string name="perm_name_camera">相机</string>

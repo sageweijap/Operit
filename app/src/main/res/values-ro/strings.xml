@@ -1891,7 +1891,7 @@
     <string name="no_text_to_copy">Nu există text care poate fi copiat</string>
     <string name="recognition_settings">Setări de recunoaștere</string>
     <string name="recognition_engine">Motor de recunoaștere</string>
-    <string name="sherpa_ncnn_best">Sherpa-ncnn (Cel mai bun)</string>
+    <string name="sherpa_ncnn_best">Sherpa-ONNX (Cel mai bun)</string>
     <string name="switch_engine">Schimbarea motorului</string>
     <string name="recognition_language">Recunoașterea limbii</string>
     <string name="start_recording">Începe înregistrarea</string>
@@ -1909,7 +1909,7 @@
     <string name="speech_usage_steps">1. Selectați motorul vocal\n2. Faceți clic pe butonul „Începe înregistrarea”\n3. Vorbește clar\n4. Apăsați pentru a opri înregistrarea\n5. Aștept rezultatele transcrierii</string>
     <string name="speech_engine_note">Notă: Diferitele motoare de recunoaștere vocală pot avea niveluri diferite de precizie și pot suporta limbi diferite</string>
     <string name="usage_instructions">Instrucțiuni de utilizare</string>
-    <string name="speech_recognition_instructions">1. Selectarea motorului de recunoaștere (AndroidNativ/Sherpa-ncnn/Whisper(Offline)\n2. Selectați limba de afișare (chineză)/(engleză etc.)\n3. Faceți clic pe butonul „Începe înregistrarea”\n4. După ce ați terminat de vorbit, apăsați butonul „Oprire”\n5. Vizualizați rezultatele identificării</string>
+    <string name="speech_recognition_instructions">1. Selectarea motorului de recunoaștere (AndroidNativ/Sherpa-ONNX/Whisper(Offline)\n2. Selectați limba de afișare (chineză)/(engleză etc.)\n3. Faceți clic pe butonul „Începe înregistrarea”\n4. După ce ați terminat de vorbit, apăsați butonul „Oprire”\n5. Vizualizați rezultatele identificării</string>
     <string name="activity_monitor">ActivityMonitorizare</string>
     <string name="smart_build">Construcție inteligentă</string>
     <string name="target_app">Obiectiv: %1$s</string>
@@ -2654,7 +2654,7 @@ Acum poate fi utilizat în interfața de dialog AutoGLM A devenit un model.</str
     <string name="speech_services_tts_type_vits">VITS/Piper TTS (Local)</string>
 
     <!-- STT Service Types -->
-    <string name="speech_services_stt_type_sherpa">Sherpa NCNN (Local)</string>
+    <string name="speech_services_stt_type_sherpa">Sherpa ONNX (Local)</string>
     <string name="speech_services_stt_type_sherpa_mnn">Sherpa MNN (Local, cuVAD)</string>
     <string name="speech_services_stt_type_openai">OpenAI STT (La distanță)</string>
     <string name="speech_services_stt_type_deepgram">Deepgram STT (La distanță)</string>
@@ -2828,7 +2828,7 @@ Acum poate fi utilizat în interfața de dialog AutoGLM A devenit un model.</str
     <string name="speech_services_info_tts_title">Conversie text-voce (TTS)</string>
     <string name="speech_services_info_tts_desc">TTS Serviciul transformă textul în vorbire. Puteți utiliza sistemul integrat TTS, sau conectarea la distanță HTTP / WebSocket Interfață vocală.</string>
     <string name="speech_services_info_stt_title">Conversie voce-text (STT)</string>
-    <string name="speech_services_info_stt_desc">STT Serviciul transformă vocea în text. Suportă funcția integrată de Sherpa NCNN și Sherpa MNN Motoarele pot rula pe dispozitivul local, fără a fi necesară o conexiune la internet.Sherpa MNN integrat VADFuncția (de detectare a activității vocale) permite îmbunătățirea preciziei recunoașterii și a eficienței utilizării resurselor.</string>
+    <string name="speech_services_info_stt_desc">Serviciul STT transformă vocea în text. Suportă motorul integrat Sherpa ONNX cu streaming, care rulează complet pe dispozitivul local, fără a fi necesară o conexiune la internet. Motorul integrează funcția VAD (de detectare a activității vocale) pentru îmbunătățirea preciziei recunoașterii și a eficienței utilizării resurselor.</string>
 
     <!-- Permission Names -->
     <string name="perm_name_camera">Aparat foto</string>

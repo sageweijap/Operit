@@ -1709,7 +1709,7 @@
     <string name="no_text_to_copy">Tiada teks untuk disalin</string>
     <string name="recognition_settings">Tetapan pengecaman</string>
     <string name="recognition_engine">Enjin pengecaman</string>
-    <string name="sherpa_ncnn_best">Sherpa-ncnn (Terbaik)</string>
+    <string name="sherpa_ncnn_best">Sherpa-ONNX (Terbaik)</string>
     <string name="switch_engine">Tukar enjin</string>
     <string name="recognition_language">Bahasa pengecaman</string>
     <string name="start_recording">Mula rakaman</string>
@@ -1727,7 +1727,7 @@
     <string name="speech_usage_steps">1. Pilih enjin pertuturan\n2. Klik butang mula rakaman\n3. Bercakap dengan jelas\n4. Klik hentikan rakaman\n5. Tunggu hasil transkripsi</string>
     <string name="speech_engine_note">Nota: Enjin pertuturan berbeza mungkin mempunyai ketepatan dan sokongan bahasa yang berbeza</string>
     <string name="usage_instructions">Arahan penggunaan</string>
-    <string name="speech_recognition_instructions">1. Pilih enjin pengecaman (Android asli/Sherpa-ncnn/Whisper luar talian)\n2. Pilih bahasa pengecaman (Cina/Inggeris dll.)\n3. Klik butang mula rakaman\n4. Klik butang henti selepas selesai bercakap\n5. Lihat keputusan pengecaman</string>
+    <string name="speech_recognition_instructions">1. Pilih enjin pengecaman (Android asli/Sherpa-ONNX/Whisper luar talian)\n2. Pilih bahasa pengecaman (Cina/Inggeris dll.)\n3. Klik butang mula rakaman\n4. Klik butang henti selepas selesai bercakap\n5. Lihat keputusan pengecaman</string>
     <string name="activity_monitor">Pemantau Activity</string>
     <string name="smart_build">Binaan Pintar</string>
     <string name="target_app">Sasaran: %1$s</string>
@@ -2332,7 +2332,7 @@
     <string name="speech_services_info_tts_title">Teks ke Pertuturan (TTS)</string>
     <string name="speech_services_info_tts_desc">Perkhidmatan TTS menukar teks kepada pertuturan. Anda boleh menggunakan TTS sistem terbina dalam, atau menyambung ke antara muka suara HTTP / WebSocket jauh.</string>
     <string name="speech_services_info_stt_title">Pertuturan ke Teks (STT)</string>
-    <string name="speech_services_info_stt_desc">Perkhidmatan STT menukar pertuturan kepada teks. Menyokong enjin Sherpa NCNN dan Sherpa MNN terbina dalam, kedua-duanya boleh berjalan pada peranti tempatan tanpa memerlukan sambungan rangkaian. Sherpa MNN menggabungkan fungsi VAD (Pengesanan Aktiviti Suara) untuk meningkatkan ketepatan pengecaman dan kecekapan penggunaan sumber.</string>
+    <string name="speech_services_info_stt_desc">Perkhidmatan STT menukar pertuturan kepada teks. Menyokong enjin penstriman Sherpa ONNX terbina dalam, yang berjalan sepenuhnya pada peranti tempatan tanpa memerlukan sambungan rangkaian. Enjin ini menggabungkan fungsi VAD (Pengesanan Aktivitas Suara) untuk meningkatkan ketepatan pengecaman dan kecekapan penggunaan sumber.</string>
     <string name="perm_name_camera">Kamera</string>
     <string name="perm_name_read_contacts">Baca kenalan</string>
     <string name="perm_name_write_contacts">Tulis kenalan</string>
@@ -2379,7 +2379,7 @@
     <string name="speech_services_tts_type_minimax">TTS MiniMax</string>
     <string name="speech_services_tts_type_openai_ws">OpenAI Realtime (WebSocket)</string>
     <string name="speech_services_tts_type_openai">Suara OpenAI (HTTP)</string>
-    <string name="speech_services_stt_type_sherpa">Sherpa NCNN (Tempatan)</string>
+    <string name="speech_services_stt_type_sherpa">Sherpa ONNX (Tempatan)</string>
     <string name="speech_services_stt_type_sherpa_mnn">Sherpa MNN (Tempatan, dengan VAD)</string>
     <string name="speech_services_stt_type_openai">STT OpenAI (Jauh)</string>
     <string name="speech_services_stt_type_deepgram">STT Deepgram (Jauh)</string>

@@ -1657,7 +1657,7 @@
     <string name="speech_usage_steps">1. Pilih mesin suara\n2. Klik tombol mulai rekam\n3. Bicaralah dengan jelas\n4. Klik hentikan rekam\n5. Tunggu hasil transkripsi</string>
     <string name="speech_engine_note">Catatan: Mesin suara yang berbeda mungkin memiliki akurasi dan dukungan bahasa yang berbeda</string>
     <string name="usage_instructions">Petunjuk Penggunaan</string>
-    <string name="speech_recognition_instructions">1. Pilih mesin pengenalan (Android native/Sherpa-ncnn/Whisper offline)\n2. Pilih bahasa pengenalan (Cina/Inggris, dll.)\n3. Klik tombol mulai rekam\n4. Klik tombol berhenti setelah selesai berbicara\n5. Lihat hasil pengenalan</string>
+    <string name="speech_recognition_instructions">1. Pilih mesin pengenalan (Android native/Sherpa-ONNX/Whisper offline)\n2. Pilih bahasa pengenalan (Cina/Inggris, dll.)\n3. Klik tombol mulai rekam\n4. Klik tombol berhenti setelah selesai berbicara\n5. Lihat hasil pengenalan</string>
     <string name="activity_monitor">Monitor Aktivitas</string>
     <string name="smart_build">Bangun Cerdas</string>
     <string name="target_app">Target: %1$s</string>
@@ -1761,7 +1761,7 @@
     <string name="no_text_to_copy">Tidak ada teks yang dapat disalin</string>
     <string name="recognition_settings">Pengaturan Pengenalan</string>
     <string name="recognition_engine">Mesin Pengenalan</string>
-    <string name="sherpa_ncnn_best">Sherpa-ncnn (Terbaik)</string>
+    <string name="sherpa_ncnn_best">Sherpa-ONNX (Terbaik)</string>
     <string name="switch_engine">Ganti Mesin</string>
 
     <string name="ai_tools_availability_test">Tes Ketersediaan Alat AI</string>
@@ -2467,7 +2467,7 @@ Sekarang Anda dapat menggunakan mode AutoGLM di antarmuka percakapan.</string>
     <string name="perm_desc_process_outgoing_calls">Izinkan aplikasi memproses panggilan keluar</string>
 
     <string name="speech_services_tts_type_openai">OpenAI Suara (HTTP)</string>
-    <string name="speech_services_stt_type_sherpa">Sherpa NCNN (Lokal)</string>
+    <string name="speech_services_stt_type_sherpa">Sherpa ONNX (Lokal)</string>
     <string name="speech_services_stt_type_sherpa_mnn">Sherpa MNN (Lokal, dengan VAD)</string>
     <string name="speech_services_stt_type_openai">OpenAI STT (Jarak Jauh)</string>
     <string name="speech_services_stt_type_deepgram">Deepgram STT (Jarak Jauh)</string>
@@ -2664,7 +2664,7 @@ Sekarang Anda dapat menggunakan mode AutoGLM di antarmuka percakapan.</string>
     <string name="speech_services_info_tts_title">Teks ke Ucapan (TTS)</string>
     <string name="speech_services_info_tts_desc">Layanan TTS mengubah teks menjadi ucapan. Anda dapat menggunakan TTS sistem bawaan, atau menghubungkan ke antarmuka suara HTTP / WebSocket jarak jauh.</string>
     <string name="speech_services_info_stt_title">Ucapan ke Teks (STT)</string>
-    <string name="speech_services_info_stt_desc">Layanan STT mengubah ucapan menjadi teks. Mendukung mesin Sherpa NCNN dan Sherpa MNN bawaan, keduanya dapat berjalan di perangkat lokal tanpa memerlukan koneksi jaringan. Sherpa MNN mengintegrasikan fungsi VAD (Deteksi Aktivitas Suara) untuk meningkatkan akurasi pengenalan dan efisiensi penggunaan sumber daya.</string>
+    <string name="speech_services_info_stt_desc">Layanan STT mengubah ucapan menjadi teks. Mendukung mesin Sherpa ONNX streaming bawaan, yang berjalan sepenuhnya di perangkat lokal tanpa memerlukan koneksi jaringan. Mesin ini mengintegrasikan fungsi VAD (Deteksi Aktivitas Suara) untuk meningkatkan akurasi pengenalan dan efisiensi penggunaan sumber daya.</string>
     <string name="perm_name_camera">Kamera</string>
     <string name="perm_name_read_contacts">Baca kontak</string>
     <string name="perm_name_write_contacts">Tulis kontak</string>

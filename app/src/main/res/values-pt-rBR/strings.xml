@@ -1638,7 +1638,7 @@
     <string name="no_text_to_copy">Nenhum texto para copiar</string>
     <string name="recognition_settings">Configurações de identificação</string>
     <string name="recognition_engine">mecanismo de reconhecimento</string>
-    <string name="sherpa_ncnn_best">Sherpa-ncnn (melhor)</string>
+    <string name="sherpa_ncnn_best">Sherpa-ONNX (melhor)</string>
     <string name="switch_engine">mudar de motor</string>
     <string name="recognition_language">Identificar o idioma</string>
     <string name="start_recording">Comece a gravar</string>
@@ -1656,7 +1656,7 @@
     <string name="speech_usage_steps">1. Selecione o mecanismo de fala\n2. Clique no botão iniciar gravação\n3. Fale claramente\n4. Clique para parar a gravação\n5. Aguarde o resultado da transcrição</string>
     <string name="speech_engine_note">NOTA: Diferentes mecanismos de fala podem ter precisão e idiomas suportados diferentes</string>
     <string name="usage_instructions">Instruções de uso</string>
-    <string name="speech_recognition_instructions">1. Selecione o mecanismo de reconhecimento (Android nativo/Sherpa-ncnn/Whisper offline)\n2. Selecione o idioma de reconhecimento (chinês/inglês, etc.)\n3. Clique no botão Iniciar gravação\n4. Clique no botão Parar depois de terminar de falar\n5. Veja os resultados do reconhecimento</string>
+    <string name="speech_recognition_instructions">1. Selecione o mecanismo de reconhecimento (Android nativo/Sherpa-ONNX/Whisper offline)\n2. Selecione o idioma de reconhecimento (chinês/inglês, etc.)\n3. Clique no botão Iniciar gravação\n4. Clique no botão Parar depois de terminar de falar\n5. Veja os resultados do reconhecimento</string>
     <string name="activity_monitor">Monitoramento de atividades</string>
     <string name="smart_build">Construção inteligente</string>
     <string name="target_app">Alvo: %1$s</string>
@@ -2317,7 +2317,7 @@ Agora é possível usar o modo AutoGLM na interface de diálogo.</string>
     <string name="speech_services_tts_type_minimax">TTS MiniMax</string>
     <string name="speech_services_tts_type_openai_ws">OpenAI em tempo real (WebSocket)</string>
     <string name="speech_services_tts_type_openai">Voz OpenAI (HTTP)</string>
-    <string name="speech_services_stt_type_sherpa">Sherpa NCNN (local)</string>
+    <string name="speech_services_stt_type_sherpa">Sherpa ONNX (local)</string>
     <string name="speech_services_stt_type_sherpa_mnn">Sherpa MNN (local, com VAD)</string>
     <string name="speech_services_stt_type_openai">OpenAI STT (remoto)</string>
     <string name="speech_services_stt_type_deepgram">Deepgram STT (remoto)</string>
@@ -2431,7 +2431,7 @@ Agora é possível usar o modo AutoGLM na interface de diálogo.</string>
     <string name="speech_services_info_tts_title">Conversão de texto para fala (TTS)</string>
     <string name="speech_services_info_tts_desc">O serviço TTS converte texto em fala. Você pode usar o sistema TTS integrado ou conectar uma interface de voz HTTP/WebSocket remota.</string>
     <string name="speech_services_info_stt_title">Fala para texto (STT)</string>
-    <string name="speech_services_info_stt_desc">O serviço STT converte fala em texto. Suporta mecanismos Sherpa NCNN e Sherpa MNN integrados, ambos os quais podem ser executados no dispositivo local e não requerem uma conexão de rede. Sherpa MNN integra a funcionalidade VAD (Voice Activity Detection) para melhorar a precisão do reconhecimento e a eficiência na utilização de recursos.</string>
+    <string name="speech_services_info_stt_desc">O serviço STT converte fala em texto. Suporta o mecanismo integrado Sherpa ONNX com streaming, que é executado inteiramente no dispositivo local e não requer conexão de rede. O mecanismo integra a funcionalidade VAD (Voice Activity Detection) para melhorar a precisão do reconhecimento e a eficiência na utilização de recursos.</string>
     <string name="perm_name_camera">câmera</string>
     <string name="perm_name_read_contacts">Ler contatos</string>
     <string name="perm_name_write_contacts">Escreva para contato</string>

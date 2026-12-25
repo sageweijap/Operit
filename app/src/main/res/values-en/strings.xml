@@ -87,6 +87,7 @@
     <string name="floating_add_attachment">Add attachment</string>
     <string name="floating_cannot_get_focus">Cannot get focus</string>
     <string name="floating_listening">Listening...</string>
+    <string name="floating_engine_preparing">Preparing speech engine…</string>
     <string name="floating_hold_microphone">Hold microphone</string>
     <string name="floating_start_recording_failed">Failed to start recording</string>
     <string name="floating_recognizing">Recognizing…</string>

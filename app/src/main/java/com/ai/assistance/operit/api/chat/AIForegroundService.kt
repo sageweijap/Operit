@@ -947,7 +947,27 @@ class AIForegroundService : Service() {
         observeChatRuntimeStats()
         startWakeMonitoring()
         startExternalHttpMonitoring()
+        prerollSherpaEngine()
         AppLogger.d(TAG, "AI 前台服务已启动。")
+    }
+
+    /**
+     * fix(vc59): 后台预热 Sherpa-ONNX 本地识别引擎。
+     * 首次初始化要复制约26MB模型并加载ONNX（N910U上需数秒），原实现等用户首次按 Mic
+     * 才惰性触发——录音前的启动耗时让首段语音流失（表现为"第1次听写无输出"）。
+     * 服务常驻，此处经工厂引用计数池预热一次，Mic/STTS/悬浮语音/唤醒词共享同一实例。
+     * 失败仅记日志：首次按Mic时 provider.startRecognition 的惰性初始化仍可兜底。
+     */
+    private fun prerollSherpaEngine() {
+        serviceScope.launch {
+            try {
+                val svc = SpeechServiceFactory.getInstance(applicationContext)
+                val ok = svc.initialize()
+                AppLogger.i(TAG, "sherpa-onnx preroll: ok=$ok")
+            } catch (e: Exception) {
+                AppLogger.w(TAG, "sherpa-onnx preroll failed (will lazily retry on use): ${e.message}")
+            }
+        }
     }
 
     private fun observeRuntimeTaskViewPreference() {

@@ -153,6 +153,8 @@ fun SpeechToTextScreen(navController: NavController) {
         }
     }
 
+    // fix(vc59): 引擎切换防抖——轮替重建期间禁用切换按钮，防连点打碎重建/初始化节奏
+    var switchingEngine by remember { mutableStateOf(false) }
     var speechService by remember {
         mutableStateOf(createServiceFor(context, recognitionMode))
     }
@@ -163,6 +165,7 @@ fun SpeechToTextScreen(navController: NavController) {
         } catch (_: Exception) {
         }
         speechService = createServiceFor(context, recognitionMode)
+        switchingEngine = false
     }
 
     DisposableEffect(Unit) {
@@ -235,6 +238,8 @@ fun SpeechToTextScreen(navController: NavController) {
     
     // 切换识别引擎现在只改变状态，Compose框架会处理后续的重新创建和初始化
     fun switchRecognitionMode() {
+        if (switchingEngine) return
+        switchingEngine = true
         recognitionMode = when (recognitionMode) {
             SpeechServiceFactory.SpeechServiceType.SHERPA_NCNN ->
                 SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX
@@ -407,7 +412,8 @@ fun SpeechToTextScreen(navController: NavController) {
                 // 切换引擎按钮单独一行
                     Button(
                         onClick = { switchRecognitionMode() },
-                        enabled = !isListening && isInitialized,
+                        // fix(vc59): 去掉isInitialized依赖——无金钥远端引擎初始化失败时按钮仍可用，切换不再卡死
+                        enabled = !isListening && !switchingEngine,
                     modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,

@@ -78,6 +78,7 @@
     <string name="floating_add_attachment">添加附件</string>
     <string name="floating_cannot_get_focus">无法获取焦点</string>
     <string name="floating_listening">正在聆听...</string>
+    <string name="floating_engine_preparing">语音引擎准备中…</string>
     <string name="floating_hold_microphone">长按麦克风</string>
     <string name="floating_start_recording_failed">启动录音失败</string>
     <string name="floating_recognizing">识别中...</string>

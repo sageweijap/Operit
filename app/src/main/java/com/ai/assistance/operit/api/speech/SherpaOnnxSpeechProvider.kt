@@ -21,6 +21,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.math.abs
@@ -113,7 +114,9 @@ class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
             if (isInitialized.value) return@withLock true
             AppLogger.d(TAG, "Initializing sherpa-onnx...")
             try {
-                withContext(Dispatchers.IO) {
+                // fix(vc59): 模型复制(约26MB)与ONNX加载包进NonCancellable——协程取消曾把初始化
+                // 拦腰截断，被下方catch(Exception)吞成假失败（STTS首开报错、听写首次无输出的根因）
+                withContext(Dispatchers.IO + NonCancellable) {
                     createRecognizer()
                     if (recognizer != null) {
                         AppLogger.d(TAG, "sherpa-onnx initialized successfully")
@@ -125,14 +128,22 @@ class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
                         _recognitionState.value = SpeechService.RecognitionState.ERROR
                         _recognitionError.value =
                             SpeechService.RecognitionError(-1, "Failed to initialize recognizer")
+                        cleanupPartialModelDir()
                         false
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // fix(vc59): 取消不是失败——原样上抛，不标ERROR、不写错误流，下次可干净重试
+                AppLogger.w(TAG, "sherpa-onnx init cancelled, will retry cleanly next time")
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Failed to initialize sherpa-onnx", e)
                 _recognitionState.value = SpeechService.RecognitionState.ERROR
                 _recognitionError.value =
                     SpeechService.RecognitionError(-1, e.message ?: "Unknown error")
+                // fix(vc59): 失败时清掉可能残缺的模型目录——AssetCopyUtils目录非空即跳过，
+                // 不清理会让残缺状态永久卡死重试
+                cleanupPartialModelDir()
                 false
             }
         }
@@ -193,6 +204,18 @@ class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
         recognizer = com.k2fsa.sherpa.onnx.OnlineRecognizer(config = recognizerConfig)
     }
 
+    /** fix(vc59): 清理可能残缺的模型目录（复制中断/加载失败后，保证下次全量重复制） */
+    private fun cleanupPartialModelDir() {
+        try {
+            val dir = File(OperitPaths.sherpaOnnxModelsDir(context), "zh-14M-int8")
+            if (dir.exists()) {
+                dir.deleteRecursively()
+                AppLogger.w(TAG, "Cleaned partial model dir: ${dir.absolutePath}")
+            }
+        } catch (e: Exception) {
+            AppLogger.w(TAG, "Failed to clean partial model dir", e)
+        }
+    }
     /**
      * 计算音频缓冲区的音量级别
      */

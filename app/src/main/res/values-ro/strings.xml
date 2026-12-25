@@ -79,6 +79,7 @@
     <string name="floating_add_attachment">Atașează un fișier</string>
     <string name="floating_cannot_get_focus">Nu se poate obține focalizarea</string>
     <string name="floating_listening">Ascult acum...</string>
+    <string name="floating_engine_preparing">Se pregătește motorul de voce…</string>
     <string name="floating_hold_microphone">Ține apăsat butonul microfonului</string>
     <string name="floating_start_recording_failed">Eroare la pornirea înregistrării</string>
     <string name="floating_recognizing">Se identifică...</string>

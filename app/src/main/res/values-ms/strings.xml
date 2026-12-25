@@ -70,6 +70,7 @@
     <string name="floating_add_attachment">Tambah lampiran</string>
     <string name="floating_cannot_get_focus">Tidak dapat mendapatkan fokus</string>
     <string name="floating_listening">Sedang mendengar...</string>
+    <string name="floating_engine_preparing">Menyiapkan enjin suara…</string>
     <string name="floating_hold_microphone">Tekan dan tahan mikrofon</string>
     <string name="floating_start_recording_failed">Gagal memulakan rakaman</string>
     <string name="floating_recognizing">Mengenal pasti...</string>

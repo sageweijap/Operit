@@ -1633,6 +1633,7 @@
     <string name="floating_add_attachment">Añadir archivo adjunto</string>
     <string name="floating_cannot_get_focus">No se puede obtener el foco</string>
     <string name="floating_listening">Escuchando...</string>
+    <string name="floating_engine_preparing">Preparando el motor de voz…</string>
     <string name="floating_hold_microphone">Mantén presionado el micrófono</string>
     <string name="floating_start_recording_failed">Error al iniciar la grabación</string>
     <string name="floating_recognizing">Reconociendo...</string>

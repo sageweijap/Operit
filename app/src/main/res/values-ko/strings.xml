@@ -71,6 +71,7 @@
     <string name="floating_add_attachment">첨부파일 추가</string>
     <string name="floating_cannot_get_focus">초점을 잡을 수 없습니다</string>
     <string name="floating_listening">듣고 있어요...</string>
+    <string name="floating_engine_preparing">음성 엔진 준비 중…</string>
     <string name="floating_hold_microphone">마이크 길게 누르기</string>
     <string name="floating_start_recording_failed">녹음을 시작하지 못했습니다.</string>
     <string name="floating_recognizing">인식 중…</string>

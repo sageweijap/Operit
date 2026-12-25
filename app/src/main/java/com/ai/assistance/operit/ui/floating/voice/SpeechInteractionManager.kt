@@ -158,6 +158,11 @@ class SpeechInteractionManager(
                 // Give AIForegroundService a moment to stop wake listening and release microphone
                 delay(180)
 
+                // fix(vc59): 首次冷启动时初始化需复制模型并加载ONNX（可达数秒），
+                // 状态提示从“正在聆听”换成“引擎准备中”，避免用户以为没听见而重复说话
+                if (!speechService.isInitialized.value) {
+                    onStateChange(context.getString(R.string.floating_engine_preparing))
+                }
                 var ok = false
                 var attempt = 0
                 while (!ok && attempt < 12) {
@@ -173,6 +178,8 @@ class SpeechInteractionManager(
                         partialResults = true
                     )
                     attempt++
+                    // fix(vc59): 若还在等首次初始化，提示语切回“正在聆听”
+                    if (ok) onStateChange(context.getString(R.string.floating_listening))
                 }
 
                 if (!ok) {

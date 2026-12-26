@@ -17,6 +17,7 @@ import com.ai.assistance.operit.api.speech.SpeechServiceFactory
 import com.ai.assistance.operit.api.voice.VoiceServiceFactory
 import com.ai.assistance.operit.util.TtsCleaner
 import com.ai.assistance.operit.util.WaifuMessageProcessor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -73,6 +74,17 @@ class SpeechInteractionManager(
         try {
             speechService.initialize()
             voiceService.initialize()
+        } catch (e: CancellationException) {
+            // fix(vc64): provider init runs to completion in a NonCancellable block and
+            // the cancellation surfaces on exit; when the service is actually ready we
+            // swallow it and continue, otherwise the caller records a spurious failure
+            // and the next mic tap re-initializes from scratch
+            if (speechService.isInitialized.value) {
+                AppLogger.w(TAG, "speech init cancelled but service ready, continuing")
+            } else {
+                AppLogger.w(TAG, "speech init cancelled before ready, rethrowing", e)
+                throw e
+            }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to initialize speech services", e)
         }
@@ -188,6 +200,12 @@ class SpeechInteractionManager(
                     onStateChange(context.getString(R.string.floating_hold_microphone))
                     onStartFailure?.invoke(context.getString(R.string.floating_start_recording_failed))
                 }
+            } catch (e: CancellationException) {
+                // fix(vc64): stop/cancel raced with the start retry loop; exit quietly
+                // instead of flashing a failure callback after the user pressed stop
+                AppLogger.w(TAG, "startListening cancelled, exiting quietly")
+                isRecording = false
+                isProcessingSpeech = false
             } catch (e: Exception) {
                 isRecording = false
                 isProcessingSpeech = false
@@ -204,20 +222,23 @@ class SpeechInteractionManager(
 
     fun stopListening(isCancel: Boolean) {
         if (!isRecording) return
-        
+        AppLogger.d(TAG, "stopListening(isCancel=$isCancel)")
         isRecording = false
         silenceTimeoutJob?.cancel()
-
         coroutineScope.launch {
             if (isCancel) {
+                AppLogger.d(TAG, "stopListening: cancel path, discarding buffered audio")
                 speechService.cancelRecognition()
                 isProcessingSpeech = false
                 resetState()
                 onStateChange(context.getString(R.string.floating_hold_microphone))
             } else {
+                AppLogger.d(TAG, "stopListening: stop path, decoding final result...")
                 isProcessingSpeech = true
                 onStateChange(context.getString(R.string.floating_recognizing))
+                val stopStartMs = System.currentTimeMillis()
                 speechService.stopRecognition()
+                AppLogger.d(TAG, "stopListening: stopRecognition returned in ${System.currentTimeMillis() - stopStartMs} ms")
                 startFallbackTimeout()
             }
         }

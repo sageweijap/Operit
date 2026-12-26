@@ -427,18 +427,29 @@ class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
                 recordingJob = null
 
                 // Finalize recognition - 获取最终结果
+                // fix(vc64): the finalize drain (inputFinished + decode loop + getResult)
+                // is a blocking native call and used to run inline on the caller's
+                // dispatcher (potentially Main, causing ANR while the mutex is held).
+                // Move it to Dispatchers.IO with NonCancellable so the final result
+                // survives scope cancellation, mirroring the Whisper provider stop path
+                // and the init pattern above.
                 try {
-                    stream?.inputFinished()
-                    recognizer?.let { recognizerInstance ->
-                        stream?.let { streamInstance ->
-                            while (recognizerInstance.isReady(streamInstance)) {
-                                recognizerInstance.decode(streamInstance)
+                    val drainStartMs = System.currentTimeMillis()
+                    val text = withContext(Dispatchers.IO + NonCancellable) {
+                        stream?.inputFinished()
+                        var drainedText = ""
+                        recognizer?.let { recognizerInstance ->
+                            stream?.let { streamInstance ->
+                                while (recognizerInstance.isReady(streamInstance)) {
+                                    recognizerInstance.decode(streamInstance)
+                                }
+                                drainedText = recognizerInstance.getResult(streamInstance).text
                             }
-                            val finalResult = recognizerInstance.getResult(streamInstance)
-                            val text = finalResult.text
-                            _recognitionResult.value = SpeechService.RecognitionResult(text = text, isFinal = true, confidence = 1.0f)
                         }
+                        drainedText
                     }
+                    AppLogger.d(TAG, "finalize drain done in ${System.currentTimeMillis() - drainStartMs} ms, textLen=${text.length}")
+                    _recognitionResult.value = SpeechService.RecognitionResult(text = text, isFinal = true, confidence = 1.0f)
                 } catch (e: Exception) {
                     AppLogger.w(TAG, "Finalize recognition failed", e)
                 }

@@ -419,8 +419,17 @@ class WhisperSpeechProvider(private val context: Context) : SpeechService {
                 }
                 recordingJob = null
                 // 離線引擎：緩衝寫入已終結，一次性 decode 取得最終文本
+                // fix(vc64 ANR): stopRecognition may be invoked from the main dispatcher;
+                // the offline decode of a long buffer takes tens of seconds and used to run
+                // inline on that thread (ANR at stopRecognition). Move it to Dispatchers.IO
+                // with NonCancellable so the final result survives scope cancellation,
+                // mirroring the init pattern above.
                 try {
-                    val text = decodeBufferedPcm(bufferedSegments, bufferedSampleCount)
+                    val decodeStartMs = System.currentTimeMillis()
+                    val text = withContext(Dispatchers.IO + NonCancellable) {
+                        decodeBufferedPcm(bufferedSegments, bufferedSampleCount)
+                    }
+                    AppLogger.d(TAG, "stop decode done in ${System.currentTimeMillis() - decodeStartMs} ms, textLen=${text.length}")
                     _recognitionResult.value =
                             SpeechService.RecognitionResult(text = text, isFinal = true, confidence = 1.0f)
                 } catch (e: Exception) {

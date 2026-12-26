@@ -61,7 +61,15 @@ class OfflineRecognizer(
     assetManager: AssetManager? = null,
     config: OfflineRecognizerConfig,
 ) {
-    private val ptr: Long
+    // [vc62 fix] mutable + guarded: shutdown() calls release() (first native
+    // delete); without the ptr!=0 guard, GC finalization later ran finalize()
+    // on the same pointer and delete()'d it a second time -> double-free ->
+    // SIGSEGV in Java_com_k2fsa_sherpa_onnx_OfflineRecognizer_delete via
+    // FinalizerDaemon (vc61 crash 1) and corrupted the heap, which later
+    // crashed malloc inside OnlineRecognizer_newFromFile (vc61 crash 2).
+    // Same guard-and-zero pattern as OnlineRecognizer/OfflineStream/
+    // OnlineStream.
+    private var ptr: Long
 
     init {
         ptr = if (assetManager != null) {
@@ -72,7 +80,10 @@ class OfflineRecognizer(
     }
 
     protected fun finalize() {
-        delete(ptr)
+        if (ptr != 0L) {
+            delete(ptr)
+            ptr = 0
+        }
     }
 
     fun release() = finalize()
@@ -116,7 +127,10 @@ class OfflineRecognizer(
         }
     }
 }
-// Copied verbatim from sherpa-onnx v1.10.11 OfflineRecognizer.kt (lines 1-118),
+// Based on sherpa-onnx v1.10.11 OfflineRecognizer.kt (lines 1-118),
 // matching libsherpa-onnx-jni.so bundled with the app. Trailing sample helper
 // getOfflineModelConfig() omitted (template code, not part of the binding).
 // Whisper offline JNI symbols verified present on-device (vc61, nm/strings).
+// [vc62] Deviates from upstream: ptr made mutable + guarded finalize/release.
+// Upstream v1.10.11 has no guard, so manual release() followed by GC
+// finalization double-frees the same native pointer.

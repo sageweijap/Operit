@@ -2834,6 +2834,7 @@
     <string name="speech_services_stt_type_sherpa_onnx">Sherpa ONNX (本地, 串流)</string>
     <string name="speech_services_stt_type_openai">OpenAI STT (远程)</string>
     <string name="speech_services_stt_type_deepgram">Deepgram STT (远程)</string>
+    <string name="speech_services_stt_type_whisper">Whisper (本地, 離線)</string>
     
     <!-- TTS Cleaner Regex -->
     <string name="speech_services_tts_cleaner_title">TTS 清理正则列表</string>

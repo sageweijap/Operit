@@ -433,7 +433,7 @@ android {
         applicationId = "com.ai.assistance.operit"
         minSdk = 26
         targetSdk = 34
-        versionCode = 60
+        versionCode = 61
         versionName = "1.12.2+2"
         // When a non-default ABI set is selected (e.g. a CI matrix passing
         // -Poperit.abis=armeabi-v7a), append the ABI list as a version name

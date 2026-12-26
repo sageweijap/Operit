@@ -248,6 +248,8 @@ fun SpeechToTextScreen(navController: NavController) {
             SpeechServiceFactory.SpeechServiceType.OPENAI_STT ->
                 SpeechServiceFactory.SpeechServiceType.DEEPGRAM_STT
             SpeechServiceFactory.SpeechServiceType.DEEPGRAM_STT ->
+                SpeechServiceFactory.SpeechServiceType.SHERPA_WHISPER
+            SpeechServiceFactory.SpeechServiceType.SHERPA_WHISPER ->
                 SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX
         }
     }
@@ -259,6 +261,7 @@ fun SpeechToTextScreen(navController: NavController) {
             SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX -> context.getString(R.string.speech_services_stt_type_sherpa_onnx)
             SpeechServiceFactory.SpeechServiceType.OPENAI_STT -> context.getString(R.string.speech_services_stt_type_openai)
             SpeechServiceFactory.SpeechServiceType.DEEPGRAM_STT -> context.getString(R.string.speech_services_stt_type_deepgram)
+            SpeechServiceFactory.SpeechServiceType.SHERPA_WHISPER -> context.getString(R.string.speech_services_stt_type_whisper)
         }
     }
     

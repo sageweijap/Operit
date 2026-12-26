@@ -17,6 +17,8 @@ object SpeechServiceFactory {
         SHERPA_NCNN,
         /** 基于Sherpa-onnx的本地识别实现（流式zipformer，支持beam search） */
         SHERPA_ONNX,
+        /** 基于Sherpa-onnx Offline Whisper 的本地识别实现（非流式，整段解码） */
+        SHERPA_WHISPER,
         OPENAI_STT,
         DEEPGRAM_STT,
     }
@@ -45,6 +47,7 @@ object SpeechServiceFactory {
         val effectiveType = when (selectedType) {
             SpeechServiceType.OPENAI_STT,
             SpeechServiceType.DEEPGRAM_STT,
+            SpeechServiceType.SHERPA_WHISPER,
             -> SpeechServiceType.SHERPA_ONNX
             else -> selectedType
         }
@@ -68,6 +71,7 @@ object SpeechServiceFactory {
         return when (type) {
             SpeechServiceType.SHERPA_NCNN -> acquireLocalSpeechService(context, SpeechServiceType.SHERPA_ONNX)
             SpeechServiceType.SHERPA_ONNX -> acquireLocalSpeechService(context, type)
+            SpeechServiceType.SHERPA_WHISPER -> acquireLocalSpeechService(context, type)
             SpeechServiceType.OPENAI_STT -> {
                 runBlocking {
                     OpenAISttProvider(
@@ -136,6 +140,7 @@ object SpeechServiceFactory {
                         when (type) {
                             SpeechServiceType.SHERPA_NCNN -> SherpaOnnxSpeechProvider(appContext)
                             SpeechServiceType.SHERPA_ONNX -> SherpaOnnxSpeechProvider(appContext)
+                            SpeechServiceType.SHERPA_WHISPER -> WhisperSpeechProvider(appContext)
                             else -> throw IllegalArgumentException("Not a local SpeechService type: $type")
                         }
                     LocalEntry(type = type, service = service, refCount = 1).also { localEntry = it }

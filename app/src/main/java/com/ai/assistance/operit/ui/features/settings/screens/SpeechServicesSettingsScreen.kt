@@ -2128,6 +2128,7 @@ fun SpeechServicesSettingsScreen(
                                 value = when(sttServiceTypeInput) {
                                     SpeechServiceFactory.SpeechServiceType.SHERPA_NCNN -> stringResource(R.string.speech_services_stt_type_sherpa)
                                     SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX -> stringResource(R.string.speech_services_stt_type_sherpa_onnx)
+                                    SpeechServiceFactory.SpeechServiceType.SHERPA_WHISPER -> stringResource(R.string.speech_services_stt_type_whisper)
                                     SpeechServiceFactory.SpeechServiceType.OPENAI_STT -> stringResource(R.string.speech_services_stt_type_openai)
                                     SpeechServiceFactory.SpeechServiceType.DEEPGRAM_STT -> stringResource(R.string.speech_services_stt_type_deepgram)
                                 },
@@ -2150,6 +2151,7 @@ fun SpeechServicesSettingsScreen(
                                                 text = when(type) {
                                                     SpeechServiceFactory.SpeechServiceType.SHERPA_NCNN -> stringResource(R.string.speech_services_stt_type_sherpa)
                                                     SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX -> stringResource(R.string.speech_services_stt_type_sherpa_onnx)
+                                                    SpeechServiceFactory.SpeechServiceType.SHERPA_WHISPER -> stringResource(R.string.speech_services_stt_type_whisper)
                                                     SpeechServiceFactory.SpeechServiceType.OPENAI_STT -> stringResource(R.string.speech_services_stt_type_openai)
                                                     SpeechServiceFactory.SpeechServiceType.DEEPGRAM_STT -> stringResource(R.string.speech_services_stt_type_deepgram)
                                                 },

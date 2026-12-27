@@ -41,7 +41,7 @@ class SpeechServiceProfilesPreferences(private val context: Context) {
     data class TtsProfile(
         val id: String,
         val name: String,
-        val serviceType: VoiceServiceFactory.VoiceServiceType,
+        val serviceType: VoiceServiceFactory.VoiceServiceType = VoiceServiceFactory.VoiceServiceType.SIMPLE_TTS,
         val httpConfig: SpeechServicesPreferences.TtsHttpConfig,
         val vitsConfig: SpeechServicesPreferences.VitsTtsPackageConfig,
         val cleanerRegexs: List<String>,
@@ -55,7 +55,7 @@ class SpeechServiceProfilesPreferences(private val context: Context) {
     data class SttProfile(
         val id: String,
         val name: String,
-        val serviceType: SpeechServiceFactory.SpeechServiceType,
+        val serviceType: SpeechServiceFactory.SpeechServiceType = SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX,
         val httpConfig: SpeechServicesPreferences.SttHttpConfig,
         val createdAt: Long,
         val updatedAt: Long,
@@ -70,7 +70,14 @@ class SpeechServiceProfilesPreferences(private val context: Context) {
         private val CURRENT_TTS_PROFILE_ID = stringPreferencesKey("current_tts_profile_id")
         private val CURRENT_STT_PROFILE_ID = stringPreferencesKey("current_stt_profile_id")
 
-        internal val json = Json { ignoreUnknownKeys = true }
+        // Lenient decoding: tolerate unknown keys/enum values from old saves by falling
+        // back to property defaults, so removing an enum constant (e.g. SHERPA_WHISPER,
+        // 2026-12-27 incident) no longer crashes the app at startup during deserialization.
+        internal val json = Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+            isLenient = true
+        }
 
         internal fun schemaMigration(context: Context): PreferencesSchemaMigration {
             return preferenceSchemaMigration { version, preferences ->

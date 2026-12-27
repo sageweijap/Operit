@@ -103,7 +103,7 @@ interface SpeechService {
 
     /**
      * 识别预先录制的音频数据
-     * 这个方法主要由本地语音识别引擎实现，如WhisperSpeechProvider
+     * 这个方法主要由本地语音识别引擎实现，如 SherpaOnnxSpeechProvider
      * 
      * @param audioData 音频数据，格式为浮点数组表示的PCM数据
      */

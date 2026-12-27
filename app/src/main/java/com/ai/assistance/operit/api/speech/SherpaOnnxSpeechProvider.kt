@@ -33,16 +33,16 @@ import kotlin.math.max
  * sherpa-onnx 是 k2-fsa 维护的现代化语音识别库，支持流式识别、beam search、标点符号等
  * 替代旧的 sherpa-ncnn 实现，提供更好的识别质量和更小的模型体积
  * 
- * 模型：sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23 (int8 量化)
+ * 模型：sherpa-onnx-streaming-zipformer-small-bilingual-zh-en-2023-02-16 (int8 量化)
  * - encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, tokens.txt
- * - 模型总计约 25MB，RTF ~0.26 (Snapdragon 653, 2 threads, greedy search)
+ * - 模型总计约 45MB，官方桌机 int8 RTF 0.069；中英混合双语、流式
  */
 @SuppressLint("MissingPermission")
 class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
     companion object {
         private const val TAG = "SherpaOnnxSpeechProvider"
         // 模型资产路径
-        private const val MODEL_ASSET_DIR = "models/sherpa-onnx/zh-14M-int8"
+        private const val MODEL_ASSET_DIR = "models/sherpa-onnx/m2-bilingual-int8"
         // 模型文件名
         private const val ENCODER_FILE = "encoder.int8.onnx"
         private const val DECODER_FILE = "decoder.int8.onnx"
@@ -152,7 +152,7 @@ class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
     private fun createRecognizer() {
         val localModelDir: File
         try {
-            val targetDir = File(OperitPaths.sherpaOnnxModelsDir(context), "zh-14M-int8")
+            val targetDir = File(OperitPaths.sherpaOnnxModelsDir(context), "m2-bilingual-int8")
             localModelDir = AssetCopyUtils.copyAssetDirRecursive(
                 context,
                 MODEL_ASSET_DIR,
@@ -207,7 +207,7 @@ class SherpaOnnxSpeechProvider(private val context: Context) : SpeechService {
     /** fix(vc59): 清理可能残缺的模型目录（复制中断/加载失败后，保证下次全量重复制） */
     private fun cleanupPartialModelDir() {
         try {
-            val dir = File(OperitPaths.sherpaOnnxModelsDir(context), "zh-14M-int8")
+            val dir = File(OperitPaths.sherpaOnnxModelsDir(context), "m2-bilingual-int8")
             if (dir.exists()) {
                 dir.deleteRecursively()
                 AppLogger.w(TAG, "Cleaned partial model dir: ${dir.absolutePath}")

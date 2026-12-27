@@ -229,8 +229,6 @@ class SpeechServicesPreferences(private val context: Context) {
                 }
                 SpeechServiceFactory.SpeechServiceType.SHERPA_ONNX -> {
                 }
-                SpeechServiceFactory.SpeechServiceType.SHERPA_WHISPER -> {
-                }
                 SpeechServiceFactory.SpeechServiceType.OPENAI_STT -> {
                     httpConfig?.let { prefs[STT_HTTP_CONFIG] = serializerJson.encodeToString(it) }
                 }

@@ -4,6 +4,10 @@ class OfflineStream(var ptr: Long) {
     fun acceptWaveform(samples: FloatArray, sampleRate: Int) =
         acceptWaveform(ptr, samples, sampleRate)
 
+    fun setOption(key: String, value: String) = setOption(ptr, key, value)
+
+    fun getOption(key: String): String = getOption(ptr, key)
+
     protected fun finalize() {
         if (ptr != 0L) {
             delete(ptr)
@@ -13,7 +17,17 @@ class OfflineStream(var ptr: Long) {
 
     fun release() = finalize()
 
+    fun use(block: (OfflineStream) -> Unit) {
+        try {
+            block(this)
+        } finally {
+            release()
+        }
+    }
+
     private external fun acceptWaveform(ptr: Long, samples: FloatArray, sampleRate: Int)
+    private external fun setOption(ptr: Long, key: String, value: String)
+    private external fun getOption(ptr: Long, key: String): String
     private external fun delete(ptr: Long)
 
     companion object {
@@ -22,5 +36,3 @@ class OfflineStream(var ptr: Long) {
         }
     }
 }
-// Copied verbatim from sherpa-onnx v1.10.11 OfflineStream.kt.
-// Matches libsherpa-onnx-jni.so bundled with the app (vc61).

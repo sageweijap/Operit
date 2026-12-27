@@ -251,7 +251,27 @@ jobs:
           "$READELF" -d "$SO_IN" | grep NEEDED
           echo "--- exported JNI symbols sample ---"
           "$READELF" --dyn-syms "$SO_IN" | grep -c "Java_com_k2fsa"
-          test "$("$READELF" --dyn-syms "$SO_IN" | grep -c 'Java_com_k2fsa')" -ge 100
+          # fix(vc64): the former blanket '-ge 100' gate was miscalibrated. The
+          # production .so actually exports 80 JNI symbols, and this rebuild
+          # exports 73 of them because TTS=OFF drops offline-tts.cc (7 JNI
+          # exports) which the App never uses. Real gate: every native method
+          # declared by the App's vendored wrapper (com.k2fsa.sherpa.onnx,
+          # 20 methods across 5 files) must be exported by the new .so, plus a
+          # coarse anti-shrink floor of 70.
+          JNI_COUNT="$("$READELF" --dyn-syms "$SO_IN" | grep -c 'Java_com_k2fsa')"
+          echo "JNI exports total: $JNI_COUNT"
+          test "$JNI_COUNT" -ge 70
+          JNI_SYMS="$("$READELF" -W --dyn-syms "$SO_IN")"
+          WDIR=app/src/main/java/com/k2fsa/sherpa/onnx
+          test -d "$WDIR"
+          for f in "$WDIR"/*.kt; do
+            cls="$(basename "$f" .kt)"
+            for m in $(grep -o 'external fun [a-zA-Z0-9_]*' "$f" | awk '{print $3}' | sort -u); do
+              echo "$JNI_SYMS" | grep -qE "Java_com_k2fsa_sherpa_onnx_${cls}_${m}(__[^ ]*)?\$" \
+                || { echo "MISSING JNI export: $cls.$m"; exit 1; }
+            done
+          done
+          echo "wrapper JNI coverage: OK"
           test -s app/src/main/jniLibs/armeabi-v7a/libonnxruntime.so
           cp -fv "$SO_IN" app/src/main/jniLibs/armeabi-v7a/libsherpa-onnx-jni.so
           ls -la app/src/main/jniLibs/armeabi-v7a/libsherpa-onnx-jni.so

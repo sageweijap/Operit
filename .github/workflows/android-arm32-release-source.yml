@@ -1,0 +1,268 @@
+name: Android arm32 Release (source-verified)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: arm32-release-source-verified-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '21'
+  NODE_VERSION: '22'
+  ANDROID_NDK_VERSION: '25.1.8937393'
+  ANDROID_CMAKE_VERSION: '3.22.1'
+  ANDROID_API_LEVEL: '26'
+  RUST_VERSION: '1.88.0'
+  MANUAL_DEPS_DIR: manual-deps
+
+jobs:
+  build-and-verify-source:
+    name: Build from source tree & package source zip (armeabi-v7a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      OPERIT_ABIS: 'armeabi-v7a'
+      GRADLE_OPTS: '-Dorg.gradle.jvmargs=-Xmx4g -XX:+HeapDumpOnOutOfMemoryError'
+    steps:
+      - name: Checkout source (no submodules; terminal/ ships pre-assembled)
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+
+      - name: Verify pre-assembled terminal module
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f terminal/build.gradle.kts
+          cnt=$(find terminal -type f -not -path '*/.git/*' | wc -l)
+          echo "terminal worktree files: $cnt"
+          test "$cnt" -ge 70
+          echo "terminal module: OK (pre-assembled in source package)"
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+
+      - name: Set up JDK
+        uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95 # v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
+        with:
+          packages: ''
+
+      - name: Install Android SDK, NDK and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install             "platform-tools"             "platforms;android-34"             "platforms;android-36"             "build-tools;34.0.0"             "build-tools;35.0.0"             "ndk;$ANDROID_NDK_VERSION"             "cmake;$ANDROID_CMAKE_VERSION"
+
+      - name: Create AAPT2 override
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /opt/android-tools
+          install -m755 "$ANDROID_HOME/build-tools/35.0.0/aapt2" /opt/android-tools/aapt2
+          /opt/android-tools/aapt2 version
+
+      - name: Restore Android CMake source cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            **/.cxx/operit_deps/*-src
+          key: android-cmake-sources-${{ runner.os }}-${{ runner.arch }}-dual-ndk-${{ env.ANDROID_NDK_VERSION }}-cmake-${{ env.ANDROID_CMAKE_VERSION }}-${{ hashFiles('cmake/**', '**/CMakeLists.txt', '**/*.cmake', '**/build.gradle.kts', 'gradle.properties') }}
+
+      - name: Restore Android dependency cache
+        id: cache-manual-deps
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ env.MANUAL_DEPS_DIR }}
+          key: android-full-deps-${{ runner.os }}-${{ hashFiles('ci/script/download_android_dependencies.sh', 'ci/script/prepare_android_dependencies.py') }}
+
+      - name: Restore generated STT asset cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: app/build/generated/stt-model-assets
+          key: stt-model-assets-${{ runner.os }}-${{ hashFiles('app/config/stt-model-assets.properties') }}
+
+      - name: Download Android dependencies
+        if: steps.cache-manual-deps.outputs.cache-hit != 'true'
+        run: bash ci/script/download_android_dependencies.sh full "$MANUAL_DEPS_DIR"
+
+      - name: Prepare Android dependencies
+        run: |
+          python3 ci/script/prepare_android_dependencies.py             --profile full             --archives "$MANUAL_DEPS_DIR"             --repository "$GITHUB_WORKSPACE"
+
+      - name: Restore committed 32-bit prebuilt libraries from git
+        shell: bash
+        run: |
+          set -euo pipefail
+          git checkout -- app/src/main/jniLibs/armeabi-v7a/
+          cnt=$(ls app/src/main/jniLibs/armeabi-v7a/ | wc -l)
+          echo "armeabi-v7a libs restored: $cnt"
+          test "$cnt" -ge 33
+
+      - name: Restore native ripgrep cache (arm32)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/native_ripgrep/target
+          key: native-ripgrep-arm32-${{ runner.os }}-${{ runner.arch }}-ndk-${{ env.ANDROID_NDK_VERSION }}-api-${{ env.ANDROID_API_LEVEL }}-rust-${{ env.RUST_VERSION }}-${{ hashFiles('tools/native_ripgrep/Cargo.toml', 'tools/native_ripgrep/Cargo.lock', 'tools/native_ripgrep/**/*.rs', 'tools/native_ripgrep/build_native_ripgrep.ps1') }}
+
+      - name: Build native ripgrep (armeabi-v7a)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi${ANDROID_API_LEVEL}-clang"
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup target add --toolchain "$RUST_VERSION" armv7-linux-androideabi
+          cargo "+$RUST_VERSION" build             --manifest-path tools/native_ripgrep/Cargo.toml             --release             --target armv7-linux-androideabi             --locked
+          install -Dm755             tools/native_ripgrep/target/armv7-linux-androideabi/release/liboperit_ripgrep.so             app/src/main/jniLibs/armeabi-v7a/liboperit_ripgrep.so
+          test -s app/src/main/jniLibs/armeabi-v7a/liboperit_ripgrep.so
+
+      - name: Install JavaScript dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g pnpm@10.34.5
+          npm ci --no-audit --no-fund
+          npm --prefix web-chat ci --no-audit --no-fund
+          npm --prefix annual-report ci --no-audit --no-fund
+
+      - name: Build WebChat assets
+        run: npm run build:webchat
+
+      - name: Build annual report assets
+        run: npm run build:annualreport
+
+      - name: Build bundled ToolPkg packages
+        run: |
+          npm run build:examples:github
+          python3 tools/example_packages/sync_example_packages.py --no-hot-reload
+
+      - name: Configure Android SDK
+        shell: bash
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Deploy pinned debug keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          cp ci/keystore/debug.keystore "$HOME/.android/debug.keystore"
+
+      - name: Verify vendored sherpa-onnx-jni coverage (official 1.13.2)
+        shell: bash
+        run: |
+          set -euo pipefail
+          SO=app/src/main/jniLibs/armeabi-v7a/libsherpa-onnx-jni.so
+          test -s "$SO"
+          strings "$SO" | grep -q '1.13.2' || { echo 'expected sherpa-onnx 1.13.2 fingerprint in .so'; exit 1; }
+          ANDROID_NDK="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          READELF="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$READELF" -W --dyn-syms "$SO" > /tmp/jni.syms
+          test -s /tmp/jni.syms
+          WDIR=app/src/main/java/com/k2fsa/sherpa/onnx
+          test -d "$WDIR"
+          for f in "$WDIR"/*.kt; do
+            cls="$(basename "$f" .kt)"
+            for m in $(grep -o 'external fun [a-zA-Z0-9_]*' "$f" | awk '{print $3}' | sort -u); do
+              grep -qE "Java_com_k2fsa_sherpa_onnx_${cls}_${m}(__[^ ]*)?\$" /tmp/jni.syms 
+                || { echo "MISSING JNI export: $cls.$m"; exit 1; }
+          done
+          done
+          echo "wrapper JNI coverage: OK (official 1.13.2 binary)"
+
+      - name: Run Gradle build (arm32)
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew assembleDebug -Poperit.abis=armeabi-v7a --stacktrace --no-daemon 2>&1 | tee gradle-build-sourcepkg.log
+          GRADLE_EXIT_CODE=${PIPESTATUS[0]}
+          if [ $GRADLE_EXIT_CODE -ne 0 ]; then
+            echo "Gradle build failed with exit code $GRADLE_EXIT_CODE"
+            tail -300 gradle-build-sourcepkg.log
+            exit $GRADLE_EXIT_CODE
+          fi
+          grep -q 'BUILD SUCCESSFUL' gradle-build-sourcepkg.log || { echo 'BUILD SUCCESSFUL marker not found'; exit 1; }
+
+      - name: Assemble source package (committed tree + terminal worktree)
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG="Operit_1.12.2+2-arm32_source"
+          git archive --format=zip HEAD -o /tmp/base.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -q /tmp/base.zip -d /tmp/pkg
+          mkdir -p /tmp/pkg/terminal
+          tar -C terminal --exclude=.git -cf - . | tar -C /tmp/pkg/terminal -xf -
+          test -f /tmp/pkg/terminal/build.gradle.kts
+          echo "packaged terminal files: $(find /tmp/pkg/terminal -type f | wc -l)"
+          cd /tmp/pkg
+          zip -qr "$GITHUB_WORKSPACE/$PKG.zip" "$PKG"
+          cd "$GITHUB_WORKSPACE"
+          sha256sum "$PKG.zip" | tee "$PKG.zip.sha256"
+          ls -l "$PKG.zip"
+          {
+            echo '### Source package (the exact tree just compiled)'
+            echo '```'
+            ls -l "$PKG.zip"
+            cat "$PKG.zip.sha256"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload source package
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Operit_1.12.2+2-arm32_source
+          path: |
+            Operit_1.12.2+2-arm32_source.zip
+            Operit_1.12.2+2-arm32_source.zip.sha256
+          retention-days: 30
+
+      - name: Upload APK outputs
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: operit-arm32-apk-${{ github.run_number }}
+          path: app/build/outputs/apk/debug/
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: gradle-build-log-sourcepkg-${{ github.run_number }}
+          path: gradle-build-sourcepkg.log
+          retention-days: 14
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### arm32 release build (source-verified)'
+            echo "- commit: $GITHUB_SHA"
+            echo '- APK artifact: operit-arm32-apk-<run_number>'
+            echo '- source zip artifact: Operit_1.12.2+2-arm32_source'
+          } >> "$GITHUB_STEP_SUMMARY"

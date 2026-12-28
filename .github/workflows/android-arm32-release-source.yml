@@ -36,6 +36,19 @@ jobs:
           persist-credentials: false
           submodules: false
 
+      - name: Init terminal submodule (reconstruct the shipped tree)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule update --init --depth 1 terminal
+          st=$(git submodule status terminal)
+          echo "submodule status: $st"
+          case "$st" in
+            +*) echo "ERROR: terminal worktree drifted from gitlink"; exit 1 ;;
+            *)  echo "terminal in sync with gitlink (zero drift)" ;;
+          esac
+          test -f terminal/build.gradle.kts
+
       - name: Verify pre-assembled terminal module
         shell: bash
         run: |

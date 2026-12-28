@@ -200,7 +200,7 @@ jobs:
           for f in "$WDIR"/*.kt; do
             cls="$(basename "$f" .kt)"
             for m in $(grep -o 'external fun [a-zA-Z0-9_]*' "$f" | awk '{print $3}' | sort -u); do
-              grep -qE "Java_com_k2fsa_sherpa_onnx_${cls}_${m}(__[^ ]*)?\$" /tmp/jni.syms 
+              grep -qE "Java_com_k2fsa_sherpa_onnx_${cls}_${m}(__[^ ]*)?\$" /tmp/jni.syms \
                 || { echo "MISSING JNI export: $cls.$m"; exit 1; }
           done
           done

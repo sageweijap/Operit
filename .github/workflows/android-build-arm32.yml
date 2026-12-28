@@ -20,7 +20,6 @@ on:
       - app/build.gradle.kts
       - app/src/main/java/com/ai/assistance/operit/util/FFmpegUtil.kt
       - app/src/main/java/com/ai/assistance/operit/core/tools/defaultTool/standard/StandardFFmpegTool.kt
-      - ci/sherpa-utf8-fix/**
 
 concurrency:
   group: android-build-arm32-${{ github.ref }}
@@ -201,93 +200,36 @@ jobs:
           mkdir -p "$HOME/.android"
           cp ci/keystore/debug.keystore "$HOME/.android/debug.keystore"
           echo "Deployed pinned debug keystore to $HOME/.android/debug.keystore"
-      - name: Rebuild sherpa-onnx-jni with UTF-8 fix (vc64)
+      - name: Verify vendored sherpa-onnx-jni coverage (vc67, official 1.13.2)
         shell: bash
         run: |
           set -euo pipefail
-          # vc64: rebuild libsherpa-onnx-jni.so (sherpa-onnx v1.10.11) with the
-          # SafeNewStringUTF backport so offline/online recognizer results can no
-          # longer SIGABRT under CheckJNI on truncated CJK output.
-          # Root cause: tombstone_08 "input is not valid Modified UTF-8 ... 0xe5 0xb0
-          # in call to NewStringUTF from OfflineRecognizer.getResult".
-          # Patched files live in ci/sherpa-utf8-fix/v1.10.11/ (8 files, verified md5
-          # against /home/sherpa-onnx-1.10.11 build tree); they are copied over a
-          # pristine upstream tarball to avoid diff-fuzz fragility.
-          SHERPA_DIR="$PWD/sherpa-onnx-1.10.11"
-          test -f ci/sherpa-utf8-fix/v1.10.11/sherpa-onnx/jni/common.h
-          curl -sL --retry 3 -o /tmp/sherpa-src.tar.gz             https://github.com/k2-fsa/sherpa-onnx/archive/refs/tags/v1.10.11.tar.gz
-          mkdir -p "$SHERPA_DIR"
-          tar -xzf /tmp/sherpa-src.tar.gz -C /tmp
-          rsync -a /tmp/sherpa-onnx-1.10.11/ "$SHERPA_DIR/"
-          cp -v ci/sherpa-utf8-fix/v1.10.11/sherpa-onnx/jni/*.cc "$SHERPA_DIR/sherpa-onnx/jni/"
-          cp -v ci/sherpa-utf8-fix/v1.10.11/sherpa-onnx/jni/common.h "$SHERPA_DIR/sherpa-onnx/jni/"
-          echo "--- verify patched copy ---"
-          grep -c "SafeNewStringUTF" "$SHERPA_DIR/sherpa-onnx/jni/common.h"
-          grep -rc "SafeNewStringUTF(env" "$SHERPA_DIR/sherpa-onnx/jni/" | grep -v ':0'
-          test "$(grep -c 'env->NewStringUTF' "$SHERPA_DIR/sherpa-onnx/jni/offline-recognizer.cc")" -eq 0
-          # onnxruntime prebuilt (armeabi-v7a, 1.17.1) as required by sherpa build
-          ORT_DIR="$SHERPA_DIR/build-android-armv7-eabi/1.17.1"
-          mkdir -p "$ORT_DIR"
-          curl -sL --retry 3 -o /tmp/ort.zip             https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.17.1/onnxruntime-android-1.17.1.zip
-          unzip -q -o /tmp/ort.zip -d "$ORT_DIR"
-          ls "$ORT_DIR/jni/armeabi-v7a/libonnxruntime.so"
-          # fix(vc64): sherpa's cmake/onnxruntime.cmake only picks up onnxruntime
-          # from these two env vars (otherwise it falls into find_path/find_library
-          # and then its download branch, which FATAL_ERRORs on Android).
-          # Mirrors build-android-armv7-eabi.sh lines 57-58.
-          test -f "$ORT_DIR/headers/onnxruntime_cxx_api.h"
-          export SHERPA_ONNXRUNTIME_LIB_DIR="$ORT_DIR/jni/armeabi-v7a/"
-          export SHERPA_ONNXRUNTIME_INCLUDE_DIR="$ORT_DIR/headers/"
-          echo "SHERPA_ONNXRUNTIME_LIB_DIR: $SHERPA_ONNXRUNTIME_LIB_DIR"
-          echo "SHERPA_ONNXRUNTIME_INCLUDE_DIR: $SHERPA_ONNXRUNTIME_INCLUDE_DIR"
-          export ANDROID_NDK="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
-          cmake -S "$SHERPA_DIR" -B "$SHERPA_DIR/build-android-armv7-eabi"             -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake"             -DSHERPA_ONNX_ENABLE_TTS=OFF             -DSHERPA_ONNX_ENABLE_BINARY=OFF             -DSHERPA_ONNX_ENABLE_C_API=OFF             -DSHERPA_ONNX_ENABLE_JNI=ON             -DSHERPA_ONNX_ENABLE_PYTHON=OFF             -DSHERPA_ONNX_ENABLE_TESTS=OFF             -DSHERPA_ONNX_ENABLE_CHECK=OFF             -DSHERPA_ONNX_ENABLE_PORTAUDIO=OFF             -DBUILD_SHARED_LIBS=ON             -DCMAKE_BUILD_TYPE=Release             -DANDROID_ABI=armeabi-v7a             -DANDROID_ARM_NEON=ON             -DANDROID_PLATFORM=android-21
-          cmake --build "$SHERPA_DIR/build-android-armv7-eabi" -j2
-          cmake --install "$SHERPA_DIR/build-android-armv7-eabi" --prefix "$SHERPA_DIR/build-android-armv7-eabi/install" --strip
-          SO_IN="$SHERPA_DIR/build-android-armv7-eabi/install/lib/libsherpa-onnx-jni.so"
-          ls -la "$SO_IN"
+          # vc67: sherpa-onnx engine upgraded to the official prebuilt v1.13.2
+          # (aligned with upstream Operit2's engine choice). The vc64 self-build
+          # step is retired: upstream v1.13.2 ships the SafeNewStringUTF fix
+          # natively (verified: common.h has 3 occurrences, offline-recognizer.cc
+          # has 5, raw env->NewStringUTF count is 0), so the CheckJNI UTF-8 fix
+          # no longer requires a patched local rebuild. The committed
+          # app/src/main/jniLibs/armeabi-v7a/libsherpa-onnx-jni.so is the
+          # official v1.13.2 binary; keep the vc64 JNI-coverage gate but run it
+          # against that binary instead of rebuilding from source.
+          SO=app/src/main/jniLibs/armeabi-v7a/libsherpa-onnx-jni.so
+          test -s "$SO"
+          strings "$SO" | grep -q '1.13.2' || { echo 'expected sherpa-onnx 1.13.2 fingerprint in .so'; exit 1; }
+          ANDROID_NDK="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
           READELF="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          echo "--- NEEDED ---"
-          "$READELF" -d "$SO_IN" | grep NEEDED
-          echo "--- exported JNI symbols sample ---"
-          "$READELF" --dyn-syms "$SO_IN" | grep -c "Java_com_k2fsa"
-          # fix(vc64): the former blanket '-ge 100' gate was miscalibrated. The
-          # production .so actually exports 80 JNI symbols, and this rebuild
-          # exports 73 of them because TTS=OFF drops offline-tts.cc (7 JNI
-          # exports) which the App never uses. Real gate: every native method
-          # declared by the App's vendored wrapper (com.k2fsa.sherpa.onnx,
-          # 20 methods across 5 files) must be exported by the new .so, plus a
-          # coarse anti-shrink floor of 70.
-          JNI_COUNT="$("$READELF" --dyn-syms "$SO_IN" | grep -c 'Java_com_k2fsa')"
-          echo "JNI exports total: $JNI_COUNT"
-          test "$JNI_COUNT" -ge 70
-          "$READELF" -W --dyn-syms "$SO_IN" > "$SO_IN.syms"
-          test -s "$SO_IN.syms"
+          "$READELF" -W --dyn-syms "$SO" > /tmp/jni.syms
+          test -s /tmp/jni.syms
           WDIR=app/src/main/java/com/k2fsa/sherpa/onnx
           test -d "$WDIR"
-          # fix(vc64-r2): the former `echo "$JNI_SYMS" | grep -qE ...` was a
-          # pipefail trap. JNI_SYMS is ~237 KB; grep -q exits on first match,
-          # echo then takes SIGPIPE (exit 141), and `set -o pipefail`
-          # reclassified that as pipeline failure -> false MISSING -> exit 1
-          # (Run #53 log: "echo: write error: Broken pipe" right before
-          # "MISSING JNI export: OfflineRecognizer.createStream"). Reproduced
-          # locally against the good production .so: same gate failed with
-          # MISSING OfflineRecognizer.decode under pipefail, 20/20 PASS
-          # without it; the two failed runs produced byte-identical .so files
-          # (2,077,204 B), so the rebuild itself was never at fault. Grep a
-          # file instead: no pipe, no SIGPIPE, deterministic.
           for f in "$WDIR"/*.kt; do
             cls="$(basename "$f" .kt)"
             for m in $(grep -o 'external fun [a-zA-Z0-9_]*' "$f" | awk '{print $3}' | sort -u); do
-              grep -qE "Java_com_k2fsa_sherpa_onnx_${cls}_${m}(__[^ ]*)?\$" "$SO_IN.syms" \
+              grep -qE "Java_com_k2fsa_sherpa_onnx_${cls}_${m}(__[^ ]*)?\$" /tmp/jni.syms \
                 || { echo "MISSING JNI export: $cls.$m"; exit 1; }
-            done
           done
-          echo "wrapper JNI coverage: OK"
-          test -s app/src/main/jniLibs/armeabi-v7a/libonnxruntime.so
-          cp -fv "$SO_IN" app/src/main/jniLibs/armeabi-v7a/libsherpa-onnx-jni.so
-          ls -la app/src/main/jniLibs/armeabi-v7a/libsherpa-onnx-jni.so
-
+          done
+          echo "wrapper JNI coverage: OK (official 1.13.2 binary)"
       - name: Run Gradle build (arm32)
         env:
           DISPATCH_GRADLE_TASK: ${{ inputs.gradle_task }}

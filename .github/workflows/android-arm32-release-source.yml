@@ -225,13 +225,13 @@ jobs:
         run: |
           set -euo pipefail
           PKG="Operit_1.12.2+2-arm32_source"
-          git archive --format=zip HEAD -o /tmp/base.zip
+          git archive --format=zip --prefix="$PKG/" HEAD -o /tmp/base.zip
           rm -rf /tmp/pkg && mkdir -p /tmp/pkg
           unzip -q /tmp/base.zip -d /tmp/pkg
-          mkdir -p /tmp/pkg/terminal
-          tar -C terminal --exclude=.git -cf - . | tar -C /tmp/pkg/terminal -xf -
-          test -f /tmp/pkg/terminal/build.gradle.kts
-          echo "packaged terminal files: $(find /tmp/pkg/terminal -type f | wc -l)"
+          test -f "/tmp/pkg/$PKG/app/build.gradle.kts"
+          tar -C terminal --exclude=.git -cf - . | tar -C "/tmp/pkg/$PKG/terminal" -xf -
+          test -f "/tmp/pkg/$PKG/terminal/build.gradle.kts"
+          echo "packaged terminal files: $(find "/tmp/pkg/$PKG/terminal" -type f | wc -l)"
           cd /tmp/pkg
           zip -qr "$GITHUB_WORKSPACE/$PKG.zip" "$PKG"
           cd "$GITHUB_WORKSPACE"

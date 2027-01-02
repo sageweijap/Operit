@@ -27,6 +27,18 @@
   <img src="docs/assets/readme/operit-ai-banner-en.webp" width="100%" alt="Operit AI - AI Agent platform for Android">
 </div>
 
+## ⬇️ Download (ARM32 Port)
+This fork publishes an **armeabi-v7a (ARM32)** build of Operit AI for 32-bit devices. Latest release: **v1.12.2+2-arm32-r2** (based on upstream 1.12.2+2, versionCode 68, 2026-12-28).
+
+| File | Size (bytes) | SHA-256 |
+|---|---|---|
+| [Operit_1.12.2.2-arm32_v68.apk](https://github.com/sageweijap/Operit/releases/download/v1.12.2+2-arm32-r2/Operit_1.12.2.2-arm32_v68.apk) | 545,831,117 | `b319c1520ff3a080cf80ea2622a24d00895ab30f3f6f02a9ea8525615ccfbd8c` |
+| [Operit_1.12.2.2-arm32_source.zip](https://github.com/sageweijap/Operit/releases/download/v1.12.2+2-arm32-r2/Operit_1.12.2.2-arm32_source.zip) | 637,450,614 | `9777979ce0d58f30e483dc0cb6790e7e8cd62b15171ee9f8c590d5d64e11d872` |
+| [Operit_1.12.2.2-arm32_source.zip.sha256](https://github.com/sageweijap/Operit/releases/download/v1.12.2+2-arm32-r2/Operit_1.12.2.2-arm32_source.zip.sha256) | 99 | - |
+
+> All release assets: [Releases - sageweijap/Operit](https://github.com/sageweijap/Operit/releases). Requires Android 8.0+ on a 32-bit (armeabi-v7a) device. SHA-256 values were measured at release time; verify with `sha256sum -c`.
+
+
 ## 🚀 Operit 2: Operit's Cross-Platform Successor
 
 This repository is Operit's Android edition. Operit 2 is a separate second-generation implementation centered on a shared Rust runtime, Flutter clients, and the `operit2` CLI/TUI. It currently includes implementation or build paths for Android, iOS, Windows, macOS, Linux, and Web, with OpenHarmony support under active development. To follow the cross-platform version, visit [Operit 2](https://github.com/AAswordman/Operit2).
